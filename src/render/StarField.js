@@ -22,6 +22,8 @@ uniform float uThreshold;
 uniform float uMaxRadius;
 uniform float uBrightness;
 uniform float uGlare;
+uniform int uNearIndex;       // the star currently drawn close up (-1: none)
+uniform vec3 uNearRel;        // its exact camera-relative position (pc, computed in double precision)
 attribute vec3 velocity;
 attribute float absMag;
 attribute vec3 starColor;
@@ -33,6 +35,9 @@ varying float vGlare;
 void main() {
   vec3 p = position + velocity * uYears;
   vec3 rel = (p - uCamHi) - uCamLo;           // relative-to-eye, parsecs
+  // float32 positions are ~0.05 AU coarse at a few parsecs: for the star we are visiting use the
+  // exact position, so its point / glare sits precisely on its sphere
+  if (gl_VertexID == uNearIndex) rel = uNearRel;
   float d = max(length(rel), 1e-12);
   float m = absMag + 5.0 * log2(d) * 0.30103 - 5.0;
   float flux = exp2(-0.4 * m * 3.3219281);    // 10^(-0.4 m)
@@ -71,7 +76,10 @@ void main() {
   float r0 = 2.0 * uSigma;
   float v = vPeak * exp(-r2 / (2.0 * uSigma * uSigma));
   float h = 1.0 + r2 / (r0 * r0);
-  v += vGlare / (h * sqrt(h));
+  // glare halo minus its value at the sprite edge: falls continuously to zero there, so even a
+  // blindingly bright nearby star shows no circular cut-off
+  float hE = 1.0 + (0.25 * vSize * vSize) / (r0 * r0);
+  v += max(vGlare / (h * sqrt(h)) - vGlare / (hE * sqrt(hE)), 0.0);
   // fade to zero at the sprite edge so the square never shows
   float edge = 1.0 - smoothstep(0.8, 1.0, sqrt(r2) / (0.5 * vSize));
   v *= edge;
@@ -97,6 +105,8 @@ export class StarField {
       uMaxRadius: { value: 40 },
       uBrightness: { value: 1 },
       uGlare: { value: 0.0025 },
+      uNearIndex: { value: -1 },
+      uNearRel: { value: new THREE.Vector3() },
     };
   }
 
@@ -182,6 +192,17 @@ export class StarField {
       if (d2 < best) { best = d2; bi = i; }
     }
     return { index: bi, distKm: Math.sqrt(best) * KM_PER_PC, name: bi >= 0 ? this.info?.label[bi] : '' };
+  }
+
+  /** Draw star i at its exact position (camera position in km, double precision); -1 = none. */
+  setNear(i, camKm) {
+    this.uniforms.uNearIndex.value = i;
+    if (i < 0) return;
+    const p = this.positions, v = this.velocities, y = this.years;
+    this.uniforms.uNearRel.value.set(
+      ((p[i * 3] + v[i * 3] * y) * KM_PER_PC - camKm[0]) / KM_PER_PC,
+      ((p[i * 3 + 1] + v[i * 3 + 1] * y) * KM_PER_PC - camKm[1]) / KM_PER_PC,
+      ((p[i * 3 + 2] + v[i * 3 + 2] * y) * KM_PER_PC - camKm[2]) / KM_PER_PC);
   }
 
   /** Hide one star's sprite (while it is drawn as a sphere: float32 sprite positions are AU-coarse far away). */

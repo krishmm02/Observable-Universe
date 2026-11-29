@@ -162,10 +162,15 @@ export class CameraController {
     this.zoom(THREE.MathUtils.clamp(next, cur * Math.pow(f, -maxQ), cur * Math.pow(f, maxQ)) / cur);
   }
 
-  /** True while the view is changing (flying, turning, zooming, travelling). */
+  /**
+   * True while the user is actively moving the view (for dynamic resolution). Automatic flights
+   * (search, presets) are not counted: they don't need quick response, so they stay sharp instead
+   * of dropping resolution for the whole trip and snapping back on arrival.
+   */
   isMoving() {
     const k = this.keys;
-    return this.mode === 'flight' || !!this.approach || this.zoomTarget != null || this._drag != null
+    if (this.mode === 'flight') return false;
+    return !!this.approach || this.zoomTarget != null || this._drag != null
       || Math.abs(this.dollyVel) > 0.02 || this.vel.length() > 0.03 * Math.max(this.commandedSpeed ?? 0, 1e-9)
       || this._angVel.lengthSq() > 1e-8 || (this.stick.active && (this.stick.x || this.stick.y)) || !!this.stick.z
       || ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR', 'KeyF', 'KeyQ', 'KeyE', 'Space', 'KeyC'].some((c) => k.has(c));

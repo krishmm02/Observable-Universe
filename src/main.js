@@ -396,8 +396,9 @@ async function main() {
       const dPc = srcDir.length() / 3.0856775814913673e13;
       srcDir.normalize();
       exp.addPointSource(Math.pow(10, -0.4 * (stars.magOf(starCache.index) + 5 * Math.log10(dPc) - 5)), srcDir, engine.camera);
-      // when the nearest star is drawn as a sphere, hide its point sprite
-      stars.hideSprite(nearStar.enabled && nearStar.discPx > 0.5 ? nearStarIndex : -1);
+      // the nearest star keeps its point + glare (like our Sun), drawn at its exact position so it
+      // sits precisely on the sphere (float32 sprite positions drift by ~0.05 AU at a few parsecs)
+      stars.setNear(nearStar.enabled ? nearStarIndex : -1, engine.ctx.camKm);
     }
     if (exo.active) {
       const s = exo.active;
