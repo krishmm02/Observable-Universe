@@ -64,10 +64,10 @@
     <div class="panel-title">Display</div>
     <label>Quality
       <select id="set-quality">
-        <option value="auto">Auto (adapts to keep it smooth)</option>
+        <option value="ultra">Ultra (sharpest + anti-aliasing, strong GPU)</option>
+        <option value="high">High (full resolution) — default</option>
+        <option value="balanced">Balanced (full resolution, eases off when slow)</option>
         <option value="low">Low (fastest)</option>
-        <option value="medium">Medium</option>
-        <option value="high">High (sharpest, needs a strong GPU)</option>
       </select></label>
     <label><input type="checkbox" id="set-autoexp" checked /> Automatic exposure (eye adaptation)</label>
     <label><input type="checkbox" id="set-keepstars" checked /> Keep stars visible near bright objects</label>
@@ -119,7 +119,7 @@
 
   <button id="help-btn" class="hidden" title="Show controls (H)">⌨ Controls</button>
   <div id="help" class="panel hidden">
-    <div class="panel-title">Controls <span class="dim">(H to hide)</span></div>
+    <div class="panel-title help-head">Controls <span class="dim">(H to hide)</span><button id="help-close" title="Close (H)">×</button></div>
     <div class="help-grid">
       <kbd>Drag</kbd><span>look around / orbit</span>
       <kbd>Right-drag</kbd><span>roll</span>

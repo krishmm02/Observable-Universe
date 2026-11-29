@@ -25,6 +25,7 @@ export class Hud {
     setTimeout(() => { if (!touched) this.setCollapsed(true); }, 6000);
     // the controls panel hides itself after 10 s; the "Controls" button (or H) brings it back
     $('help-btn').addEventListener('click', () => this.toggleHelp(true));
+    $('help-close').addEventListener('click', () => this.toggleHelp(false));
     this._helpTimer = setTimeout(() => this.toggleHelp(false), 10000);
   }
 
@@ -54,14 +55,14 @@ export class Hud {
     // quality preset (remembered between visits); Auto adapts the render resolution to the frame rate
     const qSel = $('set-quality');
     const applyQ = (q) => engine.setQuality(q, (P) => { nebulaSlices.value = P.slices; });
-    let q = 'auto';
-    try { q = localStorage.getItem('quality') || 'auto'; } catch { /* storage blocked */ }
-    if (!['auto', 'low', 'medium', 'high'].includes(q)) q = 'auto';
+    let q = 'high';
+    try { q = localStorage.getItem('quality-v2') || 'high'; } catch { /* storage blocked */ }
+    if (!['ultra', 'high', 'balanced', 'low'].includes(q)) q = 'high';
     qSel.value = q;
     applyQ(q);
     qSel.addEventListener('change', () => {
       applyQ(qSel.value);
-      try { localStorage.setItem('quality', qSel.value); } catch { /* storage blocked */ }
+      try { localStorage.setItem('quality-v2', qSel.value); } catch { /* storage blocked */ }
     });
     $('set-autoexp').addEventListener('change', (e) => { exp.auto = e.target.checked; });
     $('set-ev').addEventListener('input', (e) => {

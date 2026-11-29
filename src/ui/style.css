@@ -177,3 +177,7 @@ kbd { font: 11px ui-monospace, Consolas, monospace; background: rgba(255,255,255
 #settings select { width: 100%; margin-top: 4px; padding: 5px 6px; border-radius: 6px; font: inherit; color: var(--text);
   background: rgba(255, 255, 255, .05); border: 1px solid var(--panel-border); }
 #settings select option { background: #0b0f18; }
+.help-head { display: flex; align-items: center; gap: 6px; }
+#help-close { margin-left: auto; width: 22px; height: 22px; padding: 0; border-radius: 6px; cursor: pointer; font-size: 15px; line-height: 1;
+  color: var(--dim); background: transparent; border: 1px solid var(--panel-border); }
+#help-close:hover { color: #fff; background: rgba(255, 255, 255, .06); }

@@ -106,6 +106,7 @@ uniform float uSeed;
 uniform float uSpread;         // how much faint material spreads in depth (0 = flat)
 uniform float uMeanLum;
 uniform float uSlices;
+uniform float uLodBias;        // log2(photo width / 2048): blur levels mean the same angular scale at any resolution
 varying vec2 vUv;
 varying vec3 vN;
 varying vec3 vPos;
@@ -120,9 +121,9 @@ float lumOf(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 void main() {
   vec3 c = max(texture2D(tMap, vUv).rgb - uBlack, 0.0);
   // split the photo: soft glow (gets real depth) + fine detail (filaments, fronts, stars: stays crisp)
-  vec3 base = min(max(textureLod(tMap, vUv, 4.0).rgb - uBlack, 0.0), c);
+  vec3 base = min(max(textureLod(tMap, vUv, 4.0 + uLodBias).rgb - uBlack, 0.0), c);
   vec3 detail = c - base;
-  float smoothL = lumOf(max(textureLod(tMap, vUv, 5.5).rgb - uBlack, 0.0)) / max(uMeanLum * 3.0, 1e-4);
+  float smoothL = lumOf(max(textureLod(tMap, vUv, 5.5 + uLodBias).rgb - uBlack, 0.0)) / max(uMeanLum * 3.0, 1e-4);
   float spread = uSpread * (1.0 - 0.75 * clamp(smoothL, 0.0, 1.0));
   float d = clamp((fbm2(vUv * 3.0 + uSeed) - 0.5) * 2.0 * spread, -0.4, 0.4);
   const float SB = 0.15;
@@ -161,6 +162,7 @@ export class DeepSky {
     this.objects = [];
     this.byId = new Map();
     this.cards = [];
+    this._fetched = new Set();
     this.maxTextures = 24;
   }
 
@@ -249,6 +251,7 @@ export class DeepSky {
         uSeed: { value: (p.id.charCodeAt(4) * 13 + p.id.charCodeAt(6)) % 97 },
         uMeanLum: { value: 0.1 },
         uSlices: nebulaSlices,
+        uLodBias: { value: 0 },
       };
       const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
         uniforms, vertexShader: CARD_VERT, fragmentShader: CARD_FRAG,
@@ -285,8 +288,18 @@ export class DeepSky {
     card.uniforms.uScale.value = NEBULA_SB / Math.max(mean, 1e-3);
   }
 
+  /**
+   * Load a photo as a texture. The JPEG is decoded by the browser in the background
+   * (createImageBitmap), so a 2k / 4k photo arriving never freezes the frame.
+   */
   async _loadTex(url) {
-    const tex = await new THREE.TextureLoader().loadAsync(url);
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`${url}: ${res.status}`);
+    const bmp = await createImageBitmap(await res.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    const tex = new THREE.Texture(bmp);
+    tex.flipY = false;                      // already flipped while decoding
+    tex.needsUpdate = true;
+    tex.addEventListener('dispose', () => bmp.close?.());
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
     tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -299,6 +312,7 @@ export class DeepSky {
     const tex = await this._loadTex('/' + card.photo.file);
     this._calibrate(card, tex);
     card.uniforms.tMap.value = tex;
+    card.uniforms.uLodBias.value = Math.log2(Math.max(tex.image.width, 1) / 2048);
     card.texture = tex;
     card.loaded = true;
     card.loading = false;
@@ -313,9 +327,16 @@ export class DeepSky {
       card.texture?.dispose();
       card.texture = tex;
       card.uniforms.tMap.value = tex;
+      card.uniforms.uLodBias.value = Math.log2(Math.max(tex.image.width, 1) / 2048);
       card.hires = true;
     } catch { /* keep the 2k version */ }
     card.hiresLoading = false;
+  }
+
+  _prefetch(file) {
+    if (!file || this._fetched.has(file)) return;
+    this._fetched.add(file);
+    fetch('/' + file, { priority: 'low' }).then((r) => r.blob()).catch(() => this._fetched.delete(file));
   }
 
   _unloadCard(card) {
@@ -347,12 +368,18 @@ export class DeepSky {
       card.sizePx = sizePx;
       const inView = rel.dot(fwd) > -size;
       const want = sizePx > 18 && inView;
+      // predictive prefetch: start downloading well before the photo is needed (into the browser's
+      // cache), so by the time we arrive it only has to be decoded
+      if (inView && sizePx > 4) this._prefetch(card.photo.file);
+      if (inView && sizePx > Math.min(450, window.innerWidth * 0.25) && card.photo.hires) this._prefetch(card.photo.hires);
       if (want) card.lastSeen = now;
       if (want && !card.loaded && !card.loading) this._loadCard(card);
       if (card.loaded) loaded++;
       // high resolution only for what fills the screen; drop back when it no longer does
-      if (card.loaded && card.photo.hires && inView && sizePx > 1200 && !card.hires && !card.hiresLoading) this._upgradeCard(card);
-      if (card.hires && (sizePx < 700 || !inView)) { this._unloadCard(card); }
+      // (thresholds relative to the window: 'fills most of the screen' on any display size)
+      const upAt = Math.min(1200, window.innerWidth * 0.7);
+      if (card.loaded && card.photo.hires && inView && sizePx > upAt && !card.hires && !card.hiresLoading) this._upgradeCard(card);
+      if (card.hires && (sizePx < upAt * 0.55 || !inView)) { this._unloadCard(card); }
       if (card.hires) hires++;
       const show = card.loaded && sizePx > 6;
       card.mesh.visible = show;

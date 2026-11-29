@@ -24,6 +24,8 @@ import { setupIntro } from './ui/Intro.js';
 import { setupJoystick } from './ui/Joystick.js';
 
 setupIntro();
+// keep photos / textures / data on disk after the first download (public/sw.js)
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 setupFullscreen(document.getElementById('tb-fullscreen'));   // optional: P or the toolbar button
 
 const loadingFill = document.getElementById('loading-fill');

@@ -44,8 +44,8 @@ export class Engine {
       powerPreference: 'high-performance',
     });
     const r = this.renderer;
-    // render resolution: starts at 1 device pixel per CSS pixel at most; 'auto' quality adapts it
-    this.renderScale = Math.min(window.devicePixelRatio, 1);
+    // render resolution: the screen's native sharpness (device pixels), as set by the quality preset
+    this.renderScale = Math.min(window.devicePixelRatio, 2);
     r.setPixelRatio(this.renderScale);
     r.toneMapping = THREE.NeutralToneMapping;   // Khronos PBR Neutral: keeps photographed colours faithful
     r.toneMappingExposure = 1.0;   // exposure is applied as pre-exposure in every material
@@ -136,23 +136,25 @@ export class Engine {
   setQuality(q, apply) {
     this.quality = q;
     const dpr = window.devicePixelRatio || 1;
+    const native = Math.min(dpr, 2);
     const P = {
-      low:    { scale: Math.min(dpr, 1) * 0.7, msaa: 0, slices: 11, bloom: false },
-      medium: { scale: Math.min(dpr, 1),       msaa: 0, slices: 21, bloom: true },
-      high:   { scale: Math.min(dpr, 2),       msaa: 4, slices: 37, bloom: true },
-      auto:   { scale: Math.min(dpr, 1),       msaa: 0, slices: 21, bloom: true },
-    }[q];
+      ultra:    { scale: native,           msaa: 4, slices: 37, bloom: true },   // + 4x anti-aliasing
+      high:     { scale: native,           msaa: 0, slices: 37, bloom: true },   // default: full sharpness
+      balanced: { scale: native,           msaa: 0, slices: 21, bloom: true },   // adapts, never below 1x
+      low:      { scale: Math.min(dpr, 1), msaa: 0, slices: 11, bloom: false },
+    }[q] ?? { scale: native, msaa: 0, slices: 37, bloom: true };
     this.setRenderScale(P.scale);
     this.setMSAA(P.msaa);
     this.bloom.enabled = P.bloom;
     apply?.(P);
-    this._adapt = { t: 0, acc: 0, n: 0, good: 0, cooldown: 0, min: Math.min(dpr, 1) * 0.55, max: Math.min(dpr, 1.5) };
+    // 'balanced' may lower the resolution when slow, but never below one device pixel per CSS pixel
+    this._adapt = { t: 0, acc: 0, n: 0, good: 0, cooldown: 0, min: Math.min(dpr, 1), max: native };
   }
 
   /** Auto quality: every 1.5 s compare the average frame rate with the target and nudge the resolution. */
   _adaptQuality(dt) {
     const a = this._adapt;
-    if (this.quality !== 'auto' || !a || document.hidden || dt > 0.25) return;
+    if (this.quality !== 'balanced' || !a || document.hidden || dt > 0.25) return;
     a.acc += dt; a.n++; a.t += dt; a.cooldown = Math.max(0, a.cooldown - dt);
     if (a.t < 1.5) return;
     const fps = a.n / a.acc;
