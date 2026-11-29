@@ -21,6 +21,7 @@ import { ExoSystems } from './exo/ExoSystems.js';
 import { CosmicWeb } from './deepsky/CosmicWeb.js';
 import { setupFullscreen } from './ui/Fullscreen.js';
 import { setupIntro } from './ui/Intro.js';
+import { setupJoystick } from './ui/Joystick.js';
 
 setupIntro();
 setupFullscreen(document.getElementById('tb-fullscreen'));   // optional: P or the toolbar button
@@ -289,6 +290,7 @@ async function main() {
   }
 
   const hud = new Hud({ engine, controller, time, stars });
+  setupJoystick(document.getElementById('joystick'), controller);
   const nav = new Navigator({ engine, controller, solar, sun, stars, goTo, starTarget, viewDistance, sgrA });
   let infoT = 0;
   engine.add({ update: (c) => { infoT += c.dt; if (infoT > 0.5) { infoT = 0; nav.refresh(); } } });
@@ -325,7 +327,7 @@ async function main() {
     if (e.target instanceof HTMLInputElement) return;
     if (hotkeys[e.code]) { const k = hotkeys[e.code]; goTo(k === 'sun' ? sun : solar.byKey.get(k)); return; }
     switch (e.code) {
-      case 'KeyH': document.getElementById('help').classList.toggle('hidden'); break;
+      case 'KeyH': hud.toggleHelp(); break;
       case 'Tab': e.preventDefault(); document.getElementById('settings').classList.toggle('hidden'); break;
       case 'Slash': e.preventDefault(); search.focus(); break;
       case 'KeyT': time.togglePause(); break;

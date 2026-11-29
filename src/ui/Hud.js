@@ -17,6 +17,34 @@ export class Hud {
   show() {
     $('hud').classList.remove('hidden');
     $('help').classList.remove('hidden');
+    $('joystick')?.classList.remove('hidden');
+    // the info panel collapses to the essentials after a few seconds; the chevron expands it
+    let touched = false;
+    $('hud-toggle').addEventListener('click', () => { touched = true; this.setCollapsed(!$('hud').classList.contains('collapsed')); });
+    setTimeout(() => { if (!touched) this.setCollapsed(true); }, 6000);
+    // the controls panel hides itself after 10 s; the "Controls" button (or H) brings it back
+    $('help-btn').addEventListener('click', () => this.toggleHelp(true));
+    this._helpTimer = setTimeout(() => this.toggleHelp(false), 10000);
+  }
+
+  setCollapsed(c) {
+    $('hud').classList.toggle('collapsed', c);
+    $('hud-toggle').setAttribute('aria-expanded', String(!c));
+    $('hud-toggle').title = c ? 'More details' : 'Fewer details';
+  }
+
+  /** Show / hide the controls panel (fade), with the small reopen button in its place. */
+  toggleHelp(show = $('help').classList.contains('hidden') || $('help').classList.contains('fading')) {
+    clearTimeout(this._helpTimer);
+    const help = $('help'), btn = $('help-btn');
+    if (show) {
+      btn.classList.add('hidden');
+      help.classList.remove('hidden');
+      requestAnimationFrame(() => help.classList.remove('fading'));
+    } else {
+      help.classList.add('fading');
+      this._helpTimer = setTimeout(() => { help.classList.add('hidden'); btn.classList.remove('hidden'); }, 600);
+    }
   }
 
   _bindSettings() {

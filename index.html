@@ -39,17 +39,24 @@
   </div>
 
   <div id="hud" class="panel hidden">
-    <div class="hud-row big" id="hud-focus">—</div>
+    <div class="hud-head">
+      <div class="big" id="hud-focus">—</div>
+      <button id="hud-toggle" title="More details" aria-expanded="true"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
     <div class="hud-grid">
       <span>Distance from Sun</span><b id="hud-sun">—</b>
       <span>Nearest</span><b id="hud-nearest">—</b>
-      <span>Galactic l / b</span><b id="hud-lb">—</b>
       <span>Speed</span><b id="hud-speed">—</b>
-      <span>Mode</span><b id="hud-mode">—</b>
-      <span>Date</span><b id="hud-date">—</b>
-      <span>Time rate</span><b id="hud-rate">—</b>
-      <span>Exposure</span><b id="hud-ev">—</b>
-      <span>FPS</span><b id="hud-fps">—</b>
+    </div>
+    <div class="hud-more" id="hud-more">
+      <div class="hud-grid">
+        <span>Galactic l / b</span><b id="hud-lb">—</b>
+        <span>Mode</span><b id="hud-mode">—</b>
+        <span>Date</span><b id="hud-date">—</b>
+        <span>Time rate</span><b id="hud-rate">—</b>
+        <span>Exposure</span><b id="hud-ev">—</b>
+        <span>FPS</span><b id="hud-fps">—</b>
+      </div>
     </div>
   </div>
 
@@ -69,6 +76,11 @@
       <input type="range" id="set-fov" min="10" max="110" step="1" value="60" /></label>
     <label><input type="checkbox" id="set-autospeed" checked /> Automatic speed (scales with distance)</label>
     <label><input type="checkbox" id="set-asteroids" /> Enhance asteroids (×1,000,000, not physical)</label>
+  </div>
+
+  <div id="joystick" class="hidden" title="Fly: push up = forward, down = back, sideways = turn (orbit: up/down = zoom, sideways = circle)">
+    <div class="js-base"><div class="js-ring"></div><div class="js-knob"></div></div>
+    <div class="js-label">Fly</div>
   </div>
 
   <div id="toolbar" class="panel hidden">
@@ -92,6 +104,7 @@
     <div class="info-actions"><button id="info-fly">Fly to</button><button id="info-orbit">Orbit</button></div>
   </div>
 
+  <button id="help-btn" class="hidden" title="Show controls (H)">⌨ Controls</button>
   <div id="help" class="panel hidden">
     <div class="panel-title">Controls <span class="dim">(H to hide)</span></div>
     <div class="help-grid">
@@ -100,7 +113,8 @@
       <kbd>W A S D</kbd><span>fly forward / left / back / right</span>
       <kbd>R / F</kbd><span>up / down</span>
       <kbd>Q / E</kbd><span>roll</span>
-      <kbd>Wheel</kbd><span>zoom; over a planet / star: fly to it</span>
+      <kbd>Wheel</kbd><span>zoom; over a planet / star: fly to it (stops at a good view; pause, scroll again to go lower)</span>
+      <kbd>Joystick</kbd><span>top right: up = forward, sideways = turn</span>
       <kbd>+ / −</kbd><span>flying speed</span>
       <kbd>Shift / Ctrl</kbd><span>×10 faster / ×10 slower</span>
       <kbd>Click</kbd><span>select &amp; show info</span>

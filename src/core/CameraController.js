@@ -43,6 +43,7 @@ export class CameraController {
     this.dollyVel = 0;           // fly-mode wheel impulse (fraction of nearest distance per second)
     this.pickAt = null;          // (clientX, clientY) => body/star under the cursor, or null (set by Navigator)
     this.approach = null;        // wheel travel toward a hovered body: { target, log } (log = remaining ln(gap factor))
+    this.stick = { x: 0, y: 0, active: false };   // on-screen joystick, -1..1 (y > 0 = pushed up)
     this._bind();
   }
 
@@ -70,6 +71,9 @@ export class CameraController {
     d.addEventListener('pointercancel', end);
     d.addEventListener('wheel', (e) => {
       e.preventDefault();
+      // just arrived at a planet's viewing distance: swallow the rest of this scroll gesture
+      const now = performance.now();
+      if (now < (this._wheelHoldUntil ?? 0)) { if (e.deltaY < 0) { this._wheelHoldUntil = now + 450; return; } this._wheelHoldUntil = 0; }
       // normalise mouse wheels and trackpads; one notch ≈ 100 px
       const px = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
       // one event is at most 2 notches, and at most 3 notches (9 with Shift) can be queued, so a fast
@@ -83,8 +87,16 @@ export class CameraController {
         if (t && t !== current) {
           if (this.mode === 'orbit') this.setFly();
           const same = this.approach?.target === t;
-          const log = (same ? this.approach.log : 0) + steps * Math.log(1.25);
-          this.approach = { target: t, log: Math.max(log, -maxQ * Math.log(1.25)) };
+          const R = Math.max(t.radiusKm ?? 0, 1e-6);
+          const gap = Math.max(this.pos.distanceTo(t.getPositionKm(_v3)) - R, 1e-6);
+          const lnF = Math.log(CameraController.notchFactor(gap / R));
+          const log = (same ? this.approach.log : 0) + steps * lnF;
+          // first stop: a viewing distance where the body fills about half the screen; once there,
+          // further scrolling goes down toward the surface
+          const viewGap = R * 2;
+          const arrived = this._arrivedAt === t && gap < viewGap * 1.5;   // already stopped there once
+          const stopGap = !arrived && gap > viewGap * 1.001 ? viewGap : Math.max(R * 0.05, 1e-3);
+          this.approach = { target: t, log: Math.max(log, -maxQ * lnF), stopGap };
           this.dollyVel = 0;
           return;
         }
@@ -101,12 +113,22 @@ export class CameraController {
     window.addEventListener('blur', () => this.keys.clear());
   }
 
+  /**
+   * Zoom factor of one wheel notch, by how far we are from the body (in its radii): gentle close up
+   * (x1.15), brisk far away (x1.6), so crossing light-years is quick but a planet is not overshot.
+   */
+  static notchFactor(distOverR) {
+    const x = THREE.MathUtils.clamp((Math.log10(Math.max(distOverR, 1)) - 1) / 3, 0, 1);   // 10 R .. 10^4 R
+    return 1.15 + 0.45 * x * x * (3 - 2 * x);
+  }
+
   /** Orbit zoom from the wheel: like zoom(), but never more than maxQ notches ahead of where we are. */
   _wheelZoom(steps, maxQ) {
     const cur = this.orbitDistance;
-    const next = (this.zoomTarget ?? cur) * Math.pow(1.25, steps);
+    const f = CameraController.notchFactor(cur / Math.max(this.target?.radiusKm ?? 1, 1e-6));
+    const next = (this.zoomTarget ?? cur) * Math.pow(f, steps);
     this.zoomTarget = null;
-    this.zoom(THREE.MathUtils.clamp(next, cur * Math.pow(1.25, -maxQ), cur * Math.pow(1.25, maxQ)) / cur);
+    this.zoom(THREE.MathUtils.clamp(next, cur * Math.pow(f, -maxQ), cur * Math.pow(f, maxQ)) / cur);
   }
 
   zoom(factor) {
@@ -142,13 +164,19 @@ export class CameraController {
     const dist = toT.length();
     const R = a.target.radiusKm ?? 0;
     const gap = dist - R;
-    const minGap = Math.max(R * 0.05, 1e-3);             // stop just above the surface
+    const minGap = a.stopGap ?? Math.max(R * 0.05, 1e-3);   // viewing distance, or just above the surface
     const stepLog = a.log * (1 - Math.exp(-dt * 4));
     a.log -= stepLog;
     const newGap = Math.max(gap * Math.exp(stepLog), Math.min(minGap, gap));
     this.pos.addScaledVector(toT.divideScalar(dist), gap - newGap);
     this._approachSpeed = (gap - newGap) / Math.max(dt, 1e-6);
-    if (Math.abs(a.log) < 1e-3 || newGap <= minGap) this.approach = null;
+    if (newGap <= minGap && a.stopGap > R * 0.06) {
+      // arrived at the viewing distance: hold here until the wheel has been still for a moment,
+      // so a long scroll does not carry on past the planet
+      this._wheelHoldUntil = performance.now() + 450;
+      this._arrivedAt = a.target;
+      this.approach = null;
+    } else if (Math.abs(a.log) < 1e-3 || newGap <= minGap) this.approach = null;
   }
 
   /** Orbit around a target, keeping the current viewing direction. */
@@ -227,6 +255,10 @@ export class CameraController {
     if (k.has('KeyQ')) av.z += 1.6 * dt;
     if (k.has('KeyE')) av.z -= 1.6 * dt;
 
+    const st = this.stick;
+    const sx = st.active ? st.x * Math.abs(st.x) : 0, sy = st.active ? st.y * Math.abs(st.y) : 0;
+    if (st.active && this.mode !== 'flight' && (sx || sy)) this.approach = null;
+
     if (this.mode === 'flight') {
       this._updateFlight(dt);
       av.set(0, 0, 0);
@@ -240,7 +272,9 @@ export class CameraController {
       _q.setFromAxisAngle(Y, av.y); cq.multiply(_q);
       _q.setFromAxisAngle(X, av.x); cq.multiply(_q);
       _q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), av.z); cq.multiply(_q);
+      if (sx) { _q.setFromAxisAngle(Y, -sx * 1.2 * dt); cq.multiply(_q); }
       cq.normalize();
+      if (sy) this.zoom(Math.exp(-sy * 1.8 * dt));
       // W/S zoom continuously in orbit mode
       if (k.has('KeyW')) this.zoom(Math.exp(-1.5 * dt));
       if (k.has('KeyS')) this.zoom(Math.exp(1.5 * dt));
@@ -258,6 +292,7 @@ export class CameraController {
       _q.setFromAxisAngle(Y, av.y); cq.multiply(_q);
       _q.setFromAxisAngle(X, av.x); cq.multiply(_q);
       _q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), av.z); cq.multiply(_q);
+      if (sx) { _q.setFromAxisAngle(Y, -sx * 1.1 * dt); cq.multiply(_q); }
       cq.normalize();
 
       let speed = this.autoSpeed
@@ -272,7 +307,12 @@ export class CameraController {
       if (k.has('KeyD')) dir.x += 1;
       if (k.has('KeyR') || k.has('Space')) dir.y += 1;
       if (k.has('KeyF') || k.has('KeyC')) dir.y -= 1;
-      if (dir.lengthSq() > 0) { this.approach = null; dir.normalize().applyQuaternion(cq).multiplyScalar(speed); }
+      if (sy) dir.z -= sy;
+      if (dir.lengthSq() > 0) {
+        if (!sy) this.approach = null;
+        if (dir.lengthSq() > 1) dir.normalize();
+        dir.applyQuaternion(cq).multiplyScalar(speed);
+      }
       if (this.approach) this._updateApproach(dt);
       // wheel dolly: move along the view direction by a fraction of the distance to the nearest object
       if (Math.abs(this.dollyVel) > 1e-4) {
