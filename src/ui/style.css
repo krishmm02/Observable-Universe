@@ -166,3 +166,11 @@ kbd { font: 11px ui-monospace, Consolas, monospace; background: rgba(255,255,255
   transition: transform .18s cubic-bezier(.3, 1.6, .5, 1); }
 #joystick.dragging .js-knob { transition: none; }
 .js-label { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); }
+.js-row { display: flex; align-items: center; gap: 6px; }
+.js-vbtns { display: flex; flex-direction: column; gap: 6px; }
+.js-vbtn { width: 28px; height: 28px; padding: 0; border-radius: 8px; cursor: pointer; font-size: 10px; line-height: 1;
+  color: var(--text); background: rgba(8, 10, 16, .55); border: 1px solid var(--panel-border);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); touch-action: none; user-select: none;
+  transition: background .12s, color .12s, border-color .12s; }
+.js-vbtn:hover { color: #fff; border-color: rgba(255, 255, 255, .2); }
+.js-vbtn.held { color: #0b1220; background: #9cc8ff; border-color: #9cc8ff; }

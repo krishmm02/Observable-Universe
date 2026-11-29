@@ -78,8 +78,14 @@
     <label><input type="checkbox" id="set-asteroids" /> Enhance asteroids (×1,000,000, not physical)</label>
   </div>
 
-  <div id="joystick" class="hidden" title="Fly: push up = forward, down = back, sideways = turn (orbit: up/down = zoom, sideways = circle)">
-    <div class="js-base"><div class="js-ring"></div><div class="js-knob"></div></div>
+  <div id="joystick" class="hidden" title="Fly: push up = forward, down = back, sideways = turn; ▲/▼ = up/down (orbit: stick up/down = zoom, sideways = circle, ▲/▼ = circle over/under)">
+    <div class="js-row">
+      <div class="js-vbtns">
+        <button class="js-vbtn" data-dir="1" title="Up (hold) — R">&#9650;</button>
+        <button class="js-vbtn" data-dir="-1" title="Down (hold) — F">&#9660;</button>
+      </div>
+      <div class="js-base"><div class="js-ring"></div><div class="js-knob"></div></div>
+    </div>
     <div class="js-label">Fly</div>
   </div>
 
@@ -114,7 +120,7 @@
       <kbd>R / F</kbd><span>up / down</span>
       <kbd>Q / E</kbd><span>roll</span>
       <kbd>Wheel</kbd><span>zoom; over a planet / star: fly to it (stops at a good view; pause, scroll again to go lower)</span>
-      <kbd>Joystick</kbd><span>top right: up = forward, sideways = turn</span>
+      <kbd>Joystick</kbd><span>top right: up = forward, sideways = turn, ▲/▼ = up/down</span>
       <kbd>+ / −</kbd><span>flying speed</span>
       <kbd>Shift / Ctrl</kbd><span>×10 faster / ×10 slower</span>
       <kbd>Click</kbd><span>select &amp; show info</span>

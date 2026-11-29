@@ -1,7 +1,7 @@
 /**
  * Small on-screen joystick (top right). Drag the knob: up = fly forward, down = back, sideways = turn.
  * In orbit mode up/down zooms and sideways circles the body (handled in CameraController via `stick`).
- * The knob springs back to the centre when released.
+ * The knob springs back to the centre when released. The ▲/▼ buttons (hold) climb / descend.
  */
 export function setupJoystick(root, controller) {
   if (!root) return;
@@ -42,4 +42,19 @@ export function setupJoystick(root, controller) {
   base.addEventListener('pointerup', (e) => { if (e.pointerId === id) release(); });
   base.addEventListener('pointercancel', release);
   base.addEventListener('lostpointercapture', () => { if (id !== null) release(); });
+
+  // up / down buttons: hold to climb or descend (in orbit: circle over / under the body)
+  for (const b of root.querySelectorAll('.js-vbtn')) {
+    const dir = +b.dataset.dir;
+    const stop = () => { if (stick.z === dir) stick.z = 0; b.classList.remove('held'); };
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      b.setPointerCapture(e.pointerId);
+      stick.z = dir; b.classList.add('held');
+    });
+    b.addEventListener('pointerup', stop);
+    b.addEventListener('pointercancel', stop);
+    b.addEventListener('lostpointercapture', stop);
+    b.addEventListener('click', (e) => e.preventDefault());
+  }
 }

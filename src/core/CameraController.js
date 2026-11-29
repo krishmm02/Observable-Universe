@@ -43,7 +43,7 @@ export class CameraController {
     this.dollyVel = 0;           // fly-mode wheel impulse (fraction of nearest distance per second)
     this.pickAt = null;          // (clientX, clientY) => body/star under the cursor, or null (set by Navigator)
     this.approach = null;        // wheel travel toward a hovered body: { target, log } (log = remaining ln(gap factor))
-    this.stick = { x: 0, y: 0, active: false };   // on-screen joystick, -1..1 (y > 0 = pushed up)
+    this.stick = { x: 0, y: 0, z: 0, active: false };   // on-screen joystick, -1..1 (y > 0 = pushed up); z = ▲/▼ buttons
     this._bind();
   }
 
@@ -257,7 +257,8 @@ export class CameraController {
 
     const st = this.stick;
     const sx = st.active ? st.x * Math.abs(st.x) : 0, sy = st.active ? st.y * Math.abs(st.y) : 0;
-    if (st.active && this.mode !== 'flight' && (sx || sy)) this.approach = null;
+    const sz = st.z || 0;
+    if (this.mode !== 'flight' && ((st.active && (sx || sy)) || sz)) this.approach = null;
 
     if (this.mode === 'flight') {
       this._updateFlight(dt);
@@ -273,6 +274,7 @@ export class CameraController {
       _q.setFromAxisAngle(X, av.x); cq.multiply(_q);
       _q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), av.z); cq.multiply(_q);
       if (sx) { _q.setFromAxisAngle(Y, -sx * 1.2 * dt); cq.multiply(_q); }
+      if (sz) { _q.setFromAxisAngle(X, -sz * 0.6 * dt); cq.multiply(_q); }   // circle over / under (~35°/s)
       cq.normalize();
       if (sy) this.zoom(Math.exp(-sy * 1.8 * dt));
       // W/S zoom continuously in orbit mode
@@ -308,6 +310,7 @@ export class CameraController {
       if (k.has('KeyR') || k.has('Space')) dir.y += 1;
       if (k.has('KeyF') || k.has('KeyC')) dir.y -= 1;
       if (sy) dir.z -= sy;
+      if (sz) dir.y += sz;
       if (dir.lengthSq() > 0) {
         if (!sy) this.approach = null;
         if (dir.lengthSq() > 1) dir.normalize();
