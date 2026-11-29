@@ -72,7 +72,10 @@ export class CameraController {
       e.preventDefault();
       // normalise mouse wheels and trackpads; one notch ≈ 100 px
       const px = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
-      const steps = THREE.MathUtils.clamp(px / 100, -4, 4) * (e.shiftKey ? 3 : 1);
+      // one event is at most 2 notches, and at most 3 notches (9 with Shift) can be queued, so a fast
+      // flick of the wheel cannot fling the camera past what it was aimed at
+      const steps = THREE.MathUtils.clamp(px / 100, -2, 2) * (e.shiftKey ? 3 : 1);
+      const maxQ = e.shiftKey ? 9 : 3;
       // scrolling in over another planet / moon / star: travel toward it
       if (steps < 0 && (this.mode === 'orbit' || this.mode === 'fly')) {
         const t = this.pickAt?.(e.clientX, e.clientY);
@@ -80,14 +83,15 @@ export class CameraController {
         if (t && t !== current) {
           if (this.mode === 'orbit') this.setFly();
           const same = this.approach?.target === t;
-          this.approach = { target: t, log: (same ? this.approach.log : 0) + steps * Math.log(1.4) };
+          const log = (same ? this.approach.log : 0) + steps * Math.log(1.25);
+          this.approach = { target: t, log: Math.max(log, -maxQ * Math.log(1.25)) };
           this.dollyVel = 0;
           return;
         }
       }
       this.approach = null;
-      if (this.mode === 'orbit') this.zoom(Math.pow(1.3, steps));
-      else if (this.mode === 'fly') this.dollyVel += -steps * 1.2;
+      if (this.mode === 'orbit') this._wheelZoom(steps, maxQ);
+      else if (this.mode === 'fly') this.dollyVel = THREE.MathUtils.clamp(this.dollyVel - steps * 1.0, -maxQ * 1.0, maxQ * 1.0);
     }, { passive: false });
     window.addEventListener('keydown', (e) => {
       if (e.target instanceof HTMLInputElement) return;
@@ -95,6 +99,14 @@ export class CameraController {
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => this.keys.clear());
+  }
+
+  /** Orbit zoom from the wheel: like zoom(), but never more than maxQ notches ahead of where we are. */
+  _wheelZoom(steps, maxQ) {
+    const cur = this.orbitDistance;
+    const next = (this.zoomTarget ?? cur) * Math.pow(1.25, steps);
+    this.zoomTarget = null;
+    this.zoom(THREE.MathUtils.clamp(next, cur * Math.pow(1.25, -maxQ), cur * Math.pow(1.25, maxQ)) / cur);
   }
 
   zoom(factor) {
@@ -131,7 +143,7 @@ export class CameraController {
     const R = a.target.radiusKm ?? 0;
     const gap = dist - R;
     const minGap = Math.max(R * 0.05, 1e-3);             // stop just above the surface
-    const stepLog = a.log * (1 - Math.exp(-dt * 6));
+    const stepLog = a.log * (1 - Math.exp(-dt * 4));
     a.log -= stepLog;
     const newGap = Math.max(gap * Math.exp(stepLog), Math.min(minGap, gap));
     this.pos.addScaledVector(toT.divideScalar(dist), gap - newGap);
@@ -233,7 +245,7 @@ export class CameraController {
       if (k.has('KeyW')) this.zoom(Math.exp(-1.5 * dt));
       if (k.has('KeyS')) this.zoom(Math.exp(1.5 * dt));
       if (this.zoomTarget) {
-        const a = 1 - Math.exp(-dt * 7);
+        const a = 1 - Math.exp(-dt * 4);
         this.orbitDistance = Math.exp(Math.log(this.orbitDistance) + (Math.log(this.zoomTarget) - Math.log(this.orbitDistance)) * a);
         if (Math.abs(Math.log(this.orbitDistance / this.zoomTarget)) < 1e-4) { this.orbitDistance = this.zoomTarget; this.zoomTarget = null; }
       }
@@ -266,7 +278,7 @@ export class CameraController {
       if (Math.abs(this.dollyVel) > 1e-4) {
         const near = Math.max(this.nearest.distKm, 1e-3);
         const stepKm = this.dollyVel * near * dt * 1.6;
-        this.pos.addScaledVector(_v.set(0, 0, -1).applyQuaternion(cq), Math.min(stepKm, near * 0.6));
+        this.pos.addScaledVector(_v.set(0, 0, -1).applyQuaternion(cq), Math.min(stepKm, near * 0.25));
         this.dollyVel *= Math.exp(-dt * 6);
       }
       // Exponential smoothing; never approach a surface faster than the remaining gap allows

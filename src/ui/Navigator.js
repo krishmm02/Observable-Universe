@@ -31,7 +31,7 @@ export class Navigator {
     $('info-orbit').onclick = () => this.selected && c.setOrbit(this.selected);
 
     c.onClick = (e) => this.select(this.pick(e.clientX, e.clientY));
-    c.pickAt = (x, y) => this.pick(x, y);   // wheel over a body travels toward it
+    c.pickAt = (x, y) => this.pick(x, y, 2.5);   // wheel over (or near) a body travels toward it
     this.engine.canvas.addEventListener('dblclick', (e) => {
       const t = this.pick(e.clientX, e.clientY);
       if (t) { this.select(t); this.goTo(t); }
@@ -71,8 +71,8 @@ export class Navigator {
     c.flyTo(target, d, kind === 'planet' ? 5 : kind === 'galaxy' || kind === 'universe' ? 7 : 4, dir);
   }
 
-  /** Nearest selectable object to a screen point: bodies first, then stars. */
-  pick(x, y) {
+  /** Nearest selectable object to a screen point: bodies first, then stars. `slack` widens the hit area. */
+  pick(x, y, slack = 1) {
     const cam = this.engine.nearCamera;
     const camKm = this.engine.ctx.camKm;
     const w = window.innerWidth, h = window.innerHeight;
@@ -89,7 +89,7 @@ export class Navigator {
       if (!s) continue;
       const disc = b === this.sun ? (this.sun.radiusKm / s[2]) / this.engine.ctx.fovRad * h : b.discPx ?? 0;
       const d = Math.hypot(s[0] - x, s[1] - y);
-      if (d < Math.max(14, disc) && d - disc < bestD) { best = b; bestD = d - disc; }
+      if (d < Math.max(14 * slack, disc) && d - disc < bestD) { best = b; bestD = d - disc; }
     }
     if (best) return best;
     // stars: brightest-looking within a few pixels
@@ -105,7 +105,7 @@ export class Navigator {
       _v.set(dx / dist, dy / dist, dz / dist).project(cam);
       if (_v.z > 1) continue;
       const d = Math.hypot((_v.x * 0.5 + 0.5) * w - x, (-_v.y * 0.5 + 0.5) * h - y);
-      if (d > 12) continue;
+      if (d > 12 * slack) continue;
       const sc = d + m * 1.5;
       if (sc < score) { score = sc; bi = i; }
     }
