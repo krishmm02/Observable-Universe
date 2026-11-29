@@ -138,8 +138,9 @@ export class Engine {
     const dpr = window.devicePixelRatio || 1;
     const native = Math.min(dpr, 2);
     const P = {
+      dynamic:  { scale: native,           msaa: 0, slices: 37, bloom: true },   // default: full when still, lighter while moving
       ultra:    { scale: native,           msaa: 4, slices: 37, bloom: true },   // + 4x anti-aliasing
-      high:     { scale: native,           msaa: 0, slices: 37, bloom: true },   // default: full sharpness
+      high:     { scale: native,           msaa: 0, slices: 37, bloom: true },   // always full sharpness
       balanced: { scale: native,           msaa: 0, slices: 21, bloom: true },   // adapts, never below 1x
       low:      { scale: Math.min(dpr, 1), msaa: 0, slices: 11, bloom: false },
     }[q] ?? { scale: native, msaa: 0, slices: 37, bloom: true };
@@ -148,12 +149,15 @@ export class Engine {
     this.bloom.enabled = P.bloom;
     apply?.(P);
     // 'balanced' may lower the resolution when slow, but never below one device pixel per CSS pixel
-    this._adapt = { t: 0, acc: 0, n: 0, good: 0, cooldown: 0, min: Math.min(dpr, 1), max: native };
+    this._adapt = { t: 0, acc: 0, n: 0, good: 0, cooldown: 0, min: Math.min(dpr, 1), max: native,
+      // dynamic: resolution used while moving (adapted to the GPU), and how long we've been moving / still
+      moveScale: Math.max(Math.min(dpr, 1) * 0.8, native * 0.8), moveMin: Math.min(dpr, 1) * 0.8, moving: 0, still: 0 };
   }
 
   /** Auto quality: every 1.5 s compare the average frame rate with the target and nudge the resolution. */
   _adaptQuality(dt) {
     const a = this._adapt;
+    if (this.quality === 'dynamic' && a && !document.hidden && dt < 0.25) return this._dynamicRes(dt, a);
     if (this.quality !== 'balanced' || !a || document.hidden || dt > 0.25) return;
     a.acc += dt; a.n++; a.t += dt; a.cooldown = Math.max(0, a.cooldown - dt);
     if (a.t < 1.5) return;
@@ -168,6 +172,26 @@ export class Engine {
         a.good = 0;
       }
     } else a.good = 0;
+  }
+
+  /**
+   * Dynamic resolution: native sharpness whenever the view is still; while it moves, a lower
+   * resolution chosen from the measured frame rate (motion hides the difference). Switching costs
+   * ~2 ms, so it can follow every start / stop.
+   */
+  _dynamicRes(dt, a) {
+    const moving = this.motionProvider?.() ?? false;
+    if (moving) { a.moving += dt; a.still = 0; } else { a.still += dt; a.moving = 0; }
+    if (a.still > 0.25) { this.setRenderScale(a.max); a.t = 0; a.acc = 0; a.n = 0; return; }
+    if (a.moving < 0.1) return;
+    this.setRenderScale(a.moveScale);
+    // learn the moving resolution: lower it if motion is still not smooth, raise it if there is headroom
+    a.acc += dt; a.n++; a.t += dt;
+    if (a.t < 1.0) return;
+    const fps = a.n / a.acc;
+    a.t = 0; a.acc = 0; a.n = 0;
+    if (fps < 48) a.moveScale = Math.max(a.moveMin, a.moveScale - 0.1);
+    else if (fps > 58) a.moveScale = Math.min(a.max, a.moveScale + 0.05);
   }
 
   resize() {

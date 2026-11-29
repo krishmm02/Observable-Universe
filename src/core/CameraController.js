@@ -131,6 +131,15 @@ export class CameraController {
     this.zoom(THREE.MathUtils.clamp(next, cur * Math.pow(f, -maxQ), cur * Math.pow(f, maxQ)) / cur);
   }
 
+  /** True while the view is changing (flying, turning, zooming, travelling). */
+  isMoving() {
+    const k = this.keys;
+    return this.mode === 'flight' || !!this.approach || this.zoomTarget != null || this._drag != null
+      || Math.abs(this.dollyVel) > 0.02 || this.vel.length() > 0.03 * Math.max(this.commandedSpeed ?? 0, 1e-9)
+      || this._angVel.lengthSq() > 1e-8 || (this.stick.active && (this.stick.x || this.stick.y)) || !!this.stick.z
+      || ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR', 'KeyF', 'KeyQ', 'KeyE', 'Space', 'KeyC'].some((c) => k.has(c));
+  }
+
   zoom(factor) {
     const min = this.target ? this.target.radiusKm * 1.02 + 0.001 : 1e-3;
     this.zoomTarget = Math.min(Math.max((this.zoomTarget ?? this.orbitDistance) * factor, min), 1e24);

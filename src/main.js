@@ -293,6 +293,7 @@ async function main() {
 
   const hud = new Hud({ engine, controller, time, stars });
   setupJoystick(document.getElementById('joystick'), controller);
+  engine.motionProvider = () => controller.isMoving();   // dynamic resolution
   const nav = new Navigator({ engine, controller, solar, sun, stars, goTo, starTarget, viewDistance, sgrA });
   let infoT = 0;
   engine.add({ update: (c) => { infoT += c.dt; if (infoT > 0.5) { infoT = 0; nav.refresh(); } } });

@@ -55,9 +55,9 @@ export class Hud {
     // quality preset (remembered between visits); Auto adapts the render resolution to the frame rate
     const qSel = $('set-quality');
     const applyQ = (q) => engine.setQuality(q, (P) => { nebulaSlices.value = P.slices; });
-    let q = 'high';
-    try { q = localStorage.getItem('quality-v2') || 'high'; } catch { /* storage blocked */ }
-    if (!['ultra', 'high', 'balanced', 'low'].includes(q)) q = 'high';
+    let q = 'dynamic';
+    try { q = localStorage.getItem('quality-v2') || 'dynamic'; } catch { /* storage blocked */ }
+    if (!['dynamic', 'ultra', 'high', 'balanced', 'low'].includes(q)) q = 'dynamic';
     qSel.value = q;
     applyQ(q);
     qSel.addEventListener('change', () => {
