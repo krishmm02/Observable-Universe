@@ -61,8 +61,10 @@ async function main() {
   engine.add({ update: (c) => bh.prepare(c) });
 
   progress(0.19, 'Loading 12,159 nebulae, clusters & galaxies + Hubble/Webb photos…');
+  const galaxyPhotos = await (await fetch('/data/galaxy_photos.json')).json();
   const deepSky = await new DeepSky(ctx, engine).load('/data/dso.json', '/data/nebula_images.json',
-    (dsos, exclude) => new GalaxyModels(ctx, dsos, exclude));
+    (dsos, exclude) => new GalaxyModels(ctx, dsos, exclude, galaxyPhotos.map((p) => p.dso)));
+  deepSky.models.loadPhotoModels(galaxyPhotos);   // streams in; procedural models are shown until then
   engine.farScene.add(deepSky.group);
   engine.add(deepSky);
 

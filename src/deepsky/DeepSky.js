@@ -171,7 +171,8 @@ export class DeepSky {
     const modelled = this.models ? this.models.ids : new Set();
     if (this.models) this.group.add(this.models.group);
     this._buildGlows(dsos.filter((o) => !photoDso.has(o.id) && !modelled.has(o.id) && o.type !== 'DrkN'));
-    this._buildCards(photos);
+    // a galaxy rebuilt in 3-D from its photo does not also need a flat photo card
+    this._buildCards(photos.filter((p) => !(p.dso && modelled.has(p.dso))));
     return this;
   }
 

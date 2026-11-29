@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { blackbodyRGB } from '../render/blackbody.js';
 import { Buf, makeRng, createLightPoints, createDustPoints } from '../galaxy/MilkyWay.js';
+import { buildPhotoGalaxy } from './PhotoGalaxy.js';
 
 /**
  * 3-D particle models of the largest nearby galaxies (Andromeda, Triangulum, the Magellanic
@@ -25,11 +26,12 @@ function morphology(o) {
   const stage = (h.match(/^S[AB]{0,2}([abcdm])/) || [])[1] || 'b';
   const table = { a: [0.4, 9], b: [0.25, 14], c: [0.12, 21], d: [0.06, 26], m: [0.03, 28] };
   const [bulge, pitch] = table[stage];
-  return { kind: 'spiral', bulge, pitch, arms: 2, bar: barred ? 0.45 : 0 };
+  const flocc = stage === 'c' ? 0.6 : stage === 'd' || stage === 'm' ? 1 : 0;
+  return { kind: 'spiral', bulge, pitch, arms: flocc > 0.8 ? 5 : flocc > 0 ? 3 : 2, flocc, bar: barred ? 0.45 : 0 };
 }
 
 export class GalaxyModels {
-  constructor(ctx, dsos, excludeIds = new Set()) {
+  constructor(ctx, dsos, excludeIds = new Set(), photoIds = []) {
     this.ctx = ctx;
     this.group = new THREE.Group();
     this.models = [];
@@ -37,7 +39,7 @@ export class GalaxyModels {
     const gals = dsos.filter((o) => o.type === 'G' && o.majArcmin && o.distSrc !== 'estimated' && !excludeIds.has(o.id) && o.dist < 4e7);
     gals.sort((a, b) => b.majArcmin - a.majArcmin);
     const pick = gals.slice(0, 22);
-    for (const id of FORCE) {
+    for (const id of [...FORCE, ...photoIds]) {
       const o = dsos.find((x) => x.id === id);
       if (o && !pick.includes(o)) pick.push(o);
     }
@@ -113,8 +115,9 @@ export class GalaxyModels {
         for (let c = 0; c < nComplex; c++) {
           const arm = Math.floor(rnd() * m.arms);
           const R = Rd * (0.7 + Math.pow(rnd(), 0.8) * 2.4);
-          const phi = arm * (2 * Math.PI / m.arms) + Math.log(R / Rd) / tanP + barAng;
-          const w = Rd * 0.09;
+          // flocculent spirals: short, patchy arm segments instead of two clean arms
+          const phi = arm * (2 * Math.PI / m.arms) + Math.log(R / Rd) / tanP + barAng + (m.flocc ? (rnd() - 0.5) * 0.9 * m.flocc : 0);
+          const w = Rd * (0.09 + 0.08 * (m.flocc ?? 0));
           const cx = (R + gauss() * w) * Math.cos(phi), cy = (R + gauss() * w) * Math.sin(phi);
           const T0 = 9000 + 14000 * rnd();
           for (let s = 0; s < per; s++) {
@@ -144,7 +147,25 @@ export class GalaxyModels {
     if (dust.n) g.add(createDustPoints(common, dust, -3));
     g.children[0].renderOrder = -3.2;
     this.group.add(g);
-    this.models.push({ o, group: g, Rvis });
+    this.models.push({ o, group: g, Rvis, common });
+  }
+
+  /** Replace procedural models with photo-reconstructed ones where a whole-galaxy photo exists. */
+  async loadPhotoModels(photos) {
+    for (const ph of photos) {
+      const m = this.models.find((x) => x.o.id === ph.dso);
+      if (!m) continue;
+      try {
+        const pts = await buildPhotoGalaxy(this.ctx, m.o, ph, m.common);
+        if (!pts) continue;
+        this.group.remove(m.group);
+        m.group.traverse((c) => { c.geometry?.dispose(); c.material?.dispose(); });
+        m.group = new THREE.Group();
+        m.group.add(pts);
+        m.photo = ph;
+        this.group.add(m.group);
+      } catch (e) { console.warn('photo galaxy failed', ph.id, e); }
+    }
   }
 
   update(ctx) {
