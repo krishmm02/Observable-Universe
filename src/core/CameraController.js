@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import { KM_PER_AU } from './constants.js';
+
+// inside this distance from the Sun the wheel is gentle and only targets solar-system bodies
+const SOLAR_KM = 300 * KM_PER_AU;
 
 /**
  * Flight camera with two modes:
@@ -41,7 +45,7 @@ export class CameraController {
     this._angVel = new THREE.Vector3();
     this.zoomTarget = null;      // orbit distance being eased toward (log space)
     this.dollyVel = 0;           // fly-mode wheel impulse (fraction of nearest distance per second)
-    this.pickAt = null;          // (clientX, clientY) => body/star under the cursor, or null (set by Navigator)
+    this.pickAt = null;          // (clientX, clientY, inSolarSystem) => body/star under the cursor, or null (set by Navigator)
     this.approach = null;        // wheel travel toward a hovered body: { target, log } (log = remaining ln(gap factor))
     this.stick = { x: 0, y: 0, z: 0, active: false };   // on-screen joystick, -1..1 (y > 0 = pushed up); z = ▲/▼ buttons
     this._bind();
@@ -69,11 +73,14 @@ export class CameraController {
     };
     d.addEventListener('pointerup', end);
     d.addEventListener('pointercancel', end);
-    d.addEventListener('wheel', (e) => {
+    // listen on the page: name labels sit on top of the canvas and must not swallow the wheel
+    window.addEventListener('wheel', (e) => {
+      const labelEl = e.target instanceof Element ? e.target.closest('#labels .label') : null;
+      if (e.target !== d && !labelEl) return;     // other UI (settings, search results) scrolls normally
       e.preventDefault();
       // just arrived at a planet's viewing distance: swallow the rest of this scroll gesture
       const now = performance.now();
-      if (now < (this._wheelHoldUntil ?? 0)) { if (e.deltaY < 0) { this._wheelHoldUntil = now + 450; return; } this._wheelHoldUntil = 0; }
+      if (now < (this._wheelHoldUntil ?? 0)) { if (e.deltaY < 0) { this._wheelHoldUntil = now + 700; return; } this._wheelHoldUntil = 0; }
       // normalise mouse wheels and trackpads; one notch ≈ 100 px
       const px = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
       // one event is at most 2 notches, and at most 3 notches (9 with Shift) can be queued, so a fast
@@ -82,20 +89,35 @@ export class CameraController {
       const maxQ = e.shiftKey ? 9 : 3;
       // scrolling in over another planet / moon / star: travel toward it
       if (steps < 0 && (this.mode === 'orbit' || this.mode === 'fly')) {
-        const t = this.pickAt?.(e.clientX, e.clientY);
+        const inSolar = this.inSolarSystem();
+        let t = this.pickAt?.(e.clientX, e.clientY, inSolar);
+        // scrolling over a name label: fly to that body (stars only when outside the solar system)
+        const lt = labelEl?._target;
+        const lOk = lt && lt.getPositionKm && (lt.radiusKm ?? 0) > 0 && !(inSolar && labelEl._kind === 'star');
+        if (lOk) t = lt;
+        // cursor held still (same gesture): things drifting under it don't change the target
+        const lw = this._lastWheelXY;
+        const still = lw && Math.hypot(e.clientX - lw[0], e.clientY - lw[1]) < 8;
+        this._lastWheelXY = [e.clientX, e.clientY];
+        // keep heading for the body we were already flying to while it is still near the cursor:
+        // its moons spreading out under the cursor must not steal the target. Switch only when the
+        // cursor is right on another body.
+        const prev = this.approach?.target ?? (performance.now() - (this._lastApproachEnd ?? -1e9) < 2500 ? this._lastApproachTarget : null);
+        if (prev && t !== prev && this.hoverTest?.(prev, e.clientX, e.clientY, inSolar ? 6 : 2.5)
+            && (still || (!lOk && !(t && this.hoverTest?.(t, e.clientX, e.clientY, 0.5))))) t = prev;
         const current = this.mode === 'orbit' ? this.target : null;
         if (t && t !== current) {
           if (this.mode === 'orbit') this.setFly();
           const same = this.approach?.target === t;
           const R = Math.max(t.radiusKm ?? 0, 1e-6);
           const gap = Math.max(this.pos.distanceTo(t.getPositionKm(_v3)) - R, 1e-6);
-          const lnF = Math.log(CameraController.notchFactor(gap / R));
+          const lnF = Math.log(this._notch(gap / R));
           const log = (same ? this.approach.log : 0) + steps * lnF;
           // first stop: a viewing distance where the body fills about half the screen; once there,
           // further scrolling goes down toward the surface
           const viewGap = R * 2;
           const arrived = this._arrivedAt === t && gap < viewGap * 1.5;   // already stopped there once
-          const stopGap = !arrived && gap > viewGap * 1.001 ? viewGap : Math.max(R * 0.05, 1e-3);
+          const stopGap = !arrived && gap > viewGap * 1.001 ? viewGap : Math.max(R * 0.12, 1e-3);
           this.approach = { target: t, log: Math.max(log, -maxQ * lnF), stopGap };
           this.dollyVel = 0;
           return;
@@ -117,6 +139,15 @@ export class CameraController {
    * Zoom factor of one wheel notch, by how far we are from the body (in its radii): gentle close up
    * (x1.15), brisk far away (x1.6), so crossing light-years is quick but a planet is not overshot.
    */
+  /** Within ~300 AU of the Sun (heliocentric position). */
+  inSolarSystem() { return this.pos.length() < SOLAR_KM; }
+
+  /** Per-notch zoom factor here: never more than x1.25 inside the solar system. */
+  _notch(distOverR) {
+    const f = CameraController.notchFactor(distOverR);
+    return this.inSolarSystem() ? Math.min(f, 1.25) : f;
+  }
+
   static notchFactor(distOverR) {
     const x = THREE.MathUtils.clamp((Math.log10(Math.max(distOverR, 1)) - 1) / 3, 0, 1);   // 10 R .. 10^4 R
     return 1.15 + 0.45 * x * x * (3 - 2 * x);
@@ -125,7 +156,7 @@ export class CameraController {
   /** Orbit zoom from the wheel: like zoom(), but never more than maxQ notches ahead of where we are. */
   _wheelZoom(steps, maxQ) {
     const cur = this.orbitDistance;
-    const f = CameraController.notchFactor(cur / Math.max(this.target?.radiusKm ?? 1, 1e-6));
+    const f = this._notch(cur / Math.max(this.target?.radiusKm ?? 1, 1e-6));
     const next = (this.zoomTarget ?? cur) * Math.pow(f, steps);
     this.zoomTarget = null;
     this.zoom(THREE.MathUtils.clamp(next, cur * Math.pow(f, -maxQ), cur * Math.pow(f, maxQ)) / cur);
@@ -173,19 +204,23 @@ export class CameraController {
     const dist = toT.length();
     const R = a.target.radiusKm ?? 0;
     const gap = dist - R;
-    const minGap = a.stopGap ?? Math.max(R * 0.05, 1e-3);   // viewing distance, or just above the surface
+    const minGap = a.stopGap ?? Math.max(R * 0.12, 1e-3);   // viewing distance, or just above the surface
     const stepLog = a.log * (1 - Math.exp(-dt * 4));
     a.log -= stepLog;
     const newGap = Math.max(gap * Math.exp(stepLog), Math.min(minGap, gap));
     this.pos.addScaledVector(toT.divideScalar(dist), gap - newGap);
     this._approachSpeed = (gap - newGap) / Math.max(dt, 1e-6);
-    if (newGap <= minGap && a.stopGap > R * 0.06) {
+    if (newGap <= minGap && a.stopGap > R * 0.13) {
       // arrived at the viewing distance: hold here until the wheel has been still for a moment,
       // so a long scroll does not carry on past the planet
-      this._wheelHoldUntil = performance.now() + 450;
+      this._wheelHoldUntil = performance.now() + 700;
       this._arrivedAt = a.target;
+      this._lastApproachTarget = a.target; this._lastApproachEnd = performance.now();
       this.approach = null;
-    } else if (Math.abs(a.log) < 1e-3 || newGap <= minGap) this.approach = null;
+    } else if (Math.abs(a.log) < 1e-3 || newGap <= minGap) {
+      this._lastApproachTarget = a.target; this._lastApproachEnd = performance.now();
+      this.approach = null;
+    }
   }
 
   /** Orbit around a target, keeping the current viewing direction. */

@@ -31,7 +31,10 @@ export class Navigator {
     $('info-orbit').onclick = () => this.selected && c.setOrbit(this.selected);
 
     c.onClick = (e) => this.select(this.pick(e.clientX, e.clientY));
-    c.pickAt = (x, y) => this.pick(x, y, 2.5);   // wheel over (or near) a body travels toward it
+    // wheel over (or near) a body travels toward it; inside the solar system planets get a generous
+    // hover area and stars light-years behind them are never the target
+    c.pickAt = (x, y, inSolar) => (inSolar ? this.pick(x, y, 6, true) : this.pick(x, y, 2.5));
+    c.hoverTest = (b, x, y, slack) => this.isNear(b, x, y, slack);
     this.engine.canvas.addEventListener('dblclick', (e) => {
       const t = this.pick(e.clientX, e.clientY);
       if (t) { this.select(t); this.goTo(t); }
@@ -72,7 +75,7 @@ export class Navigator {
   }
 
   /** Nearest selectable object to a screen point: bodies first, then stars. `slack` widens the hit area. */
-  pick(x, y, slack = 1) {
+  pick(x, y, slack = 1, bodiesOnly = false) {
     const cam = this.engine.nearCamera;
     const camKm = this.engine.ctx.camKm;
     const w = window.innerWidth, h = window.innerHeight;
@@ -84,14 +87,16 @@ export class Navigator {
       return [(_v.x * 0.5 + 0.5) * w, (-_v.y * 0.5 + 0.5) * h, dist];
     };
     let best = null, bestD = Infinity;
-    for (const b of [this.sun, this.sgrA, ...this.solar.bodies]) {
+    for (const b of bodiesOnly ? [this.sun, ...this.solar.bodies] : [this.sun, this.sgrA, ...this.solar.bodies]) {
       const s = toScreen(b.getPositionKm(new THREE.Vector3()));
       if (!s) continue;
       const disc = b === this.sun ? (this.sun.radiusKm / s[2]) / this.engine.ctx.fovRad * h : b.discPx ?? 0;
       const d = Math.hypot(s[0] - x, s[1] - y);
-      if (d < Math.max(14 * slack, disc) && d - disc < bestD) { best = b; bestD = d - disc; }
+      // with a wide hover area, bigger bodies win ties (Jupiter over a small moon right beside it)
+      const score = d - disc - (slack > 3 ? 4 * Math.log10(Math.max(b.radiusKm ?? 1, 1)) : 0);
+      if (d < Math.max(14 * slack, disc) && score < bestD) { best = b; bestD = score; }
     }
-    if (best) return best;
+    if (best || bodiesOnly) return best;
     // stars: brightest-looking within a few pixels
     const st = this.stars;
     const pc = [camKm[0] / KM_PER_PC, camKm[1] / KM_PER_PC, camKm[2] / KM_PER_PC];
@@ -110,6 +115,19 @@ export class Navigator {
       if (sc < score) { score = sc; bi = i; }
     }
     return bi >= 0 ? this.starTarget(bi) : null;
+  }
+
+  /** Is this body (planet, moon, Sun, star target) within `slack` x 14 px of the screen point? */
+  isNear(b, x, y, slack = 1) {
+    const cam = this.engine.nearCamera, camKm = this.engine.ctx.camKm;
+    const p = b.getPositionKm(new THREE.Vector3());
+    _v.set(p.x - camKm[0], p.y - camKm[1], p.z - camKm[2]);
+    const dist = _v.length();
+    _v.divideScalar(dist).project(cam);
+    if (_v.z > 1) return false;
+    const w = window.innerWidth, h = window.innerHeight;
+    const disc = (b.radiusKm ?? 0) / dist / this.engine.ctx.fovRad * h;
+    return Math.hypot((_v.x * 0.5 + 0.5) * w - x, (-_v.y * 0.5 + 0.5) * h - y) < Math.max(14 * slack, disc + 6);
   }
 
   select(t) {

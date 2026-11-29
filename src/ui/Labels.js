@@ -23,6 +23,7 @@ export class Labels {
     el.className = `label label-${kind}`;
     el.textContent = target.name;
     el.addEventListener('click', (e) => { e.stopPropagation(); this.onSelect(target); });
+    el._target = target; el._kind = kind;   // the wheel over a label flies to its body (CameraController)
     this.container.appendChild(el);
     this.items.push({ target, kind, parent, el, prio: PRIORITY[kind] ?? 5, shown: false, minPx });
   }
