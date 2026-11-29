@@ -20,7 +20,9 @@ import { GalaxyModels } from './deepsky/GalaxyModels.js';
 import { ExoSystems } from './exo/ExoSystems.js';
 import { CosmicWeb } from './deepsky/CosmicWeb.js';
 import { setupFullscreen } from './ui/Fullscreen.js';
+import { setupIntro } from './ui/Intro.js';
 
+setupIntro();
 setupFullscreen(document.getElementById('tb-fullscreen'));   // as early as possible: the first click goes fullscreen
 
 const loadingFill = document.getElementById('loading-fill');

@@ -14,6 +14,7 @@ export function setupFullscreen(button) {
 
   // first gesture -> fullscreen (once)
   const first = (e) => {
+    if (e.target instanceof Element && e.target.closest('a')) return;   // following a link (intro credit) is not "use the app"
     window.removeEventListener('pointerdown', first, true);
     window.removeEventListener('keydown', first, true);
     if (e.type === 'keydown' && (e.code === 'KeyP' || e.code === 'Escape')) return;   // P handles itself; Esc means "no"
