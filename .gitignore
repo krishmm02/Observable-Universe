@@ -3,4 +3,3 @@ dist/
 data/raw/
 __pycache__/
 .playwright-mcp/
-public/images/
