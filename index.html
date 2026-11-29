@@ -9,14 +9,17 @@
 <body>
   <!-- opening credits (about 3 s; click or any key skips) -->
   <div id="intro" aria-label="Intro">
-    <div class="intro-stage">
-      <div class="intro-crawl">
-        <p class="intro-pre">In this very galaxy, not far away at all&hellip;</p>
-        <h1 class="intro-title">Observable<br>Universe</h1>
-        <p class="intro-by">Created by <b>Krish Mehta</b></p>
-        <p class="intro-data">Built from real data &mdash; NASA, ESA, ESO, JPL &amp; more.<br>Planet positions computed live.</p>
-        <a class="intro-link" id="intro-link" href="https://github.com/krishmm02" target="_blank" rel="noopener">github.com/krishmm02</a>
-      </div>
+    <div class="intro-grid"></div>
+    <div class="intro-scan"></div>
+    <span class="intro-corner tl"></span><span class="intro-corner tr"></span>
+    <span class="intro-corner bl"></span><span class="intro-corner br"></span>
+    <div class="intro-content">
+      <div class="intro-tag">// initialising simulation</div>
+      <h1 class="intro-title">Observable Universe</h1>
+      <div class="intro-line"></div>
+      <div class="intro-by"><span>Created by</span><b>Krish Mehta</b></div>
+      <div class="intro-data">Real data &middot; NASA &middot; ESA &middot; ESO &middot; JPL &nbsp;|&nbsp; Planet positions computed live</div>
+      <a class="intro-link" id="intro-link" href="https://github.com/krishmm02" target="_blank" rel="noopener">github.com/krishmm02 <span>&#8599;</span></a>
     </div>
   </div>
   <canvas id="view"></canvas>
