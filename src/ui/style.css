@@ -174,3 +174,6 @@ kbd { font: 11px ui-monospace, Consolas, monospace; background: rgba(255,255,255
   transition: background .12s, color .12s, border-color .12s; }
 .js-vbtn:hover { color: #fff; border-color: rgba(255, 255, 255, .2); }
 .js-vbtn.held { color: #0b1220; background: #9cc8ff; border-color: #9cc8ff; }
+#settings select { width: 100%; margin-top: 4px; padding: 5px 6px; border-radius: 6px; font: inherit; color: var(--text);
+  background: rgba(255, 255, 255, .05); border: 1px solid var(--panel-border); }
+#settings select option { background: #0b0f18; }

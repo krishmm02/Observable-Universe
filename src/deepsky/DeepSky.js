@@ -76,17 +76,19 @@ void main() {
   gl_FragColor = vec4(vColor * val, 1.0);
 }`;
 
-const SLICES = 37;            // odd: the middle slice carries the photo's stars
+const SLICES = 37;            // maximum depth slices per photo (High quality); fewer on Auto/Medium/Low
+export const nebulaSlices = { value: 21 };   // slices in use (set by the quality setting), shared by all cards
 const CARD_VERT = /* glsl */ `
 attribute float aSlice;
 uniform float uDepth;          // total depth of the volume (pc)
+uniform float uSlices;
 varying vec2 vUv;
 varying vec3 vN;
 varying vec3 vPos;
 varying float vZ;
 void main() {
   vUv = uv;
-  vZ = aSlice / ${SLICES - 1}.0 - 0.5;                 // -0.5 .. 0.5
+  vZ = aSlice / (uSlices - 1.0) - 0.5;                 // -0.5 .. 0.5
   vN = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0));
   vec3 p = position + vec3(0.0, 0.0, vZ * uDepth);      // model z is in pc (normal is unit length)
   vec4 wp = modelMatrix * vec4(p, 1.0);
@@ -103,6 +105,7 @@ uniform float uExposure;
 uniform float uSeed;
 uniform float uSpread;         // how much faint material spreads in depth (0 = flat)
 uniform float uMeanLum;
+uniform float uSlices;
 varying vec2 vUv;
 varying vec3 vN;
 varying vec3 vPos;
@@ -123,9 +126,9 @@ void main() {
   float spread = uSpread * (1.0 - 0.75 * clamp(smoothL, 0.0, 1.0));
   float d = clamp((fbm2(vUv * 3.0 + uSeed) - 0.5) * 2.0 * spread, -0.4, 0.4);
   const float SB = 0.15;
-  float wb = exp(-(vZ - d) * (vZ - d) / (2.0 * SB * SB)) / (SB * 2.5066 * ${SLICES - 1}.0);
+  float wb = exp(-(vZ - d) * (vZ - d) / (2.0 * SB * SB)) / (SB * 2.5066 * (uSlices - 1.0));
   // sharp detail lives on exactly ONE slice (no ghost copies); its depth follows the local gas depth
-  float step1 = 1.0 / ${SLICES - 1}.0;
+  float step1 = 1.0 / (uSlices - 1.0);
   float dd = floor(d * 0.5 / step1 + 0.5) * step1;
   float wd = abs(vZ - dd) < 0.5 * step1 ? 1.0 : 0.0;
   vec3 gas = base * wb + detail * wd;
@@ -231,7 +234,8 @@ export class DeepSky {
     geo.attributes.position = plane.attributes.position;
     geo.attributes.uv = plane.attributes.uv;
     geo.setAttribute('aSlice', new THREE.InstancedBufferAttribute(new Float32Array([...Array(SLICES).keys()]), 1));
-    geo.instanceCount = SLICES;
+    geo.instanceCount = nebulaSlices.value;
+    this._cardGeo = geo;
     for (const p of photos) {
       const right = new THREE.Vector3(...p.right), up = new THREE.Vector3(...p.up);
       const normal = new THREE.Vector3().crossVectors(right, up).normalize();
@@ -244,6 +248,7 @@ export class DeepSky {
         uSpread: { value: p.kind === 'galaxy' ? 0.15 : 1.0 },
         uSeed: { value: (p.id.charCodeAt(4) * 13 + p.id.charCodeAt(6)) % 97 },
         uMeanLum: { value: 0.1 },
+        uSlices: nebulaSlices,
       };
       const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
         uniforms, vertexShader: CARD_VERT, fragmentShader: CARD_FRAG,
@@ -332,6 +337,7 @@ export class DeepSky {
     const cam = new THREE.Vector3(...ctx.camPc);
     const now = performance.now();
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.engine.camera.quaternion);
+    if (this._cardGeo) this._cardGeo.instanceCount = nebulaSlices.value;
     let loaded = 0, hires = 0;
     for (const card of this.cards) {
       const rel = card.center.clone().sub(cam);

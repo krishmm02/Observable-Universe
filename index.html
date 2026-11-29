@@ -62,6 +62,13 @@
 
   <div id="settings" class="panel hidden">
     <div class="panel-title">Display</div>
+    <label>Quality
+      <select id="set-quality">
+        <option value="auto">Auto (adapts to keep it smooth)</option>
+        <option value="low">Low (fastest)</option>
+        <option value="medium">Medium</option>
+        <option value="high">High (sharpest, needs a strong GPU)</option>
+      </select></label>
     <label><input type="checkbox" id="set-autoexp" checked /> Automatic exposure (eye adaptation)</label>
     <label><input type="checkbox" id="set-keepstars" checked /> Keep stars visible near bright objects</label>
     <label>Exposure compensation <span id="set-ev-val">0 EV</span>

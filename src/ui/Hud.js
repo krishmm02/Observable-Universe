@@ -1,4 +1,5 @@
 import { formatDistanceKm, formatSpeedKms } from '../core/constants.js';
+import { nebulaSlices } from '../deepsky/DeepSky.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -50,6 +51,18 @@ export class Hud {
   _bindSettings() {
     const { engine, controller, stars } = this;
     const exp = engine.exposure;
+    // quality preset (remembered between visits); Auto adapts the render resolution to the frame rate
+    const qSel = $('set-quality');
+    const applyQ = (q) => engine.setQuality(q, (P) => { nebulaSlices.value = P.slices; });
+    let q = 'auto';
+    try { q = localStorage.getItem('quality') || 'auto'; } catch { /* storage blocked */ }
+    if (!['auto', 'low', 'medium', 'high'].includes(q)) q = 'auto';
+    qSel.value = q;
+    applyQ(q);
+    qSel.addEventListener('change', () => {
+      applyQ(qSel.value);
+      try { localStorage.setItem('quality', qSel.value); } catch { /* storage blocked */ }
+    });
     $('set-autoexp').addEventListener('change', (e) => { exp.auto = e.target.checked; });
     $('set-ev').addEventListener('input', (e) => {
       exp.compensationEV = +e.target.value;

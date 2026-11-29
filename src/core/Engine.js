@@ -44,7 +44,9 @@ export class Engine {
       powerPreference: 'high-performance',
     });
     const r = this.renderer;
-    r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // render resolution: starts at 1 device pixel per CSS pixel at most; 'auto' quality adapts it
+    this.renderScale = Math.min(window.devicePixelRatio, 1);
+    r.setPixelRatio(this.renderScale);
     r.toneMapping = THREE.NeutralToneMapping;   // Khronos PBR Neutral: keeps photographed colours faithful
     r.toneMappingExposure = 1.0;   // exposure is applied as pre-exposure in every material
     r.outputColorSpace = THREE.SRGBColorSpace;
@@ -59,7 +61,7 @@ export class Engine {
 
     this.exposure = new AutoExposure(r);
 
-    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: true, samples: 4 });   // 4x MSAA: smooth planet limbs, rings, orbit lines
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: true, samples: 0 });   // MSAA set by quality
     this.composer = new EffectComposer(r, rt);
     this.composer.addPass(new UniverseRenderPass(this));
     // Point-source glare is modelled per star (StarField); bloom only softens extended bright
@@ -107,6 +109,63 @@ export class Engine {
   add(obj) {
     this.updatables.push(obj);
     return obj;
+  }
+
+  /** Change the render resolution (device pixels per CSS pixel). */
+  setRenderScale(s) {
+    s = Math.round(s * 100) / 100;
+    if (Math.abs(s - this.renderScale) < 0.01) return;
+    this.renderScale = s;
+    this.renderer.setPixelRatio(s);
+    this.resize();
+  }
+
+  /** Multisample anti-aliasing on the HDR target (0, 2 or 4 samples). */
+  setMSAA(n) {
+    for (const t of [this.composer.renderTarget1, this.composer.renderTarget2]) {
+      if (t.samples === n) continue;
+      t.samples = n;
+      t.dispose();   // re-allocated with the new sample count on the next render
+    }
+  }
+
+  /**
+   * Quality preset. 'auto' watches the frame rate and lowers (or raises) the render resolution to
+   * keep motion smooth; the others are fixed.
+   */
+  setQuality(q, apply) {
+    this.quality = q;
+    const dpr = window.devicePixelRatio || 1;
+    const P = {
+      low:    { scale: Math.min(dpr, 1) * 0.7, msaa: 0, slices: 11, bloom: false },
+      medium: { scale: Math.min(dpr, 1),       msaa: 0, slices: 21, bloom: true },
+      high:   { scale: Math.min(dpr, 2),       msaa: 4, slices: 37, bloom: true },
+      auto:   { scale: Math.min(dpr, 1),       msaa: 0, slices: 21, bloom: true },
+    }[q];
+    this.setRenderScale(P.scale);
+    this.setMSAA(P.msaa);
+    this.bloom.enabled = P.bloom;
+    apply?.(P);
+    this._adapt = { t: 0, acc: 0, n: 0, good: 0, cooldown: 0, min: Math.min(dpr, 1) * 0.55, max: Math.min(dpr, 1.5) };
+  }
+
+  /** Auto quality: every 1.5 s compare the average frame rate with the target and nudge the resolution. */
+  _adaptQuality(dt) {
+    const a = this._adapt;
+    if (this.quality !== 'auto' || !a || document.hidden || dt > 0.25) return;
+    a.acc += dt; a.n++; a.t += dt; a.cooldown = Math.max(0, a.cooldown - dt);
+    if (a.t < 1.5) return;
+    const fps = a.n / a.acc;
+    a.t = 0; a.acc = 0; a.n = 0;
+    if (fps < 42 && this.renderScale > a.min + 1e-3) {
+      this.setRenderScale(Math.max(a.min, this.renderScale * (fps < 28 ? 0.75 : 0.87)));
+      a.good = 0; a.cooldown = 12;        // don't try to go back up for a while
+    } else if (fps > 57) {
+      if (++a.good >= 3 && a.cooldown <= 0 && this.renderScale < a.max - 1e-3) {
+        this.setRenderScale(Math.min(a.max, this.renderScale * 1.1));
+        a.good = 0;
+      }
+    } else a.good = 0;
   }
 
   resize() {
@@ -163,6 +222,7 @@ export class Engine {
       ctx.starExposure.value = ctx.keepStars ? Math.max(E, Emax * Math.pow(2, -ctx.keepStarsEV)) : E;
       ctx.nebulaExposure.value = Math.max(E, Emax * Math.pow(2, this.exposure.sensitivityEV));
       this.composer.render(dt);
+      this._adaptQuality(dt);
 
       this._fpsAcc += dt;
       this._fpsFrames++;

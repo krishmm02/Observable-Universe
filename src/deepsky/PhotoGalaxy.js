@@ -41,6 +41,9 @@ function dirFromRaDec(ra, dec) {
   return new THREE.Vector3(...EQ2GAL.map((r) => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]));
 }
 
+// let the browser draw a frame between chunks of work, so building a galaxy never freezes the page
+const breathe = () => new Promise((r) => setTimeout(r, 0));
+
 async function loadPixels(url, size) {
   const img = new Image();
   img.src = url;
@@ -66,11 +69,14 @@ export async function buildPhotoGalaxy(ctx, o, photo, common, N = 150000) {
     R[i] = lin(data[i * 4]); G[i] = lin(data[i * 4 + 1]); B[i] = lin(data[i * 4 + 2]);
     L[i] = 0.2126 * R[i] + 0.7152 * G[i] + 0.0722 * B[i];
   }
+  await breathe();
   // background level and a local-average image (for star removal)
   const sorted = Float32Array.from(L).sort();
   const black = sorted[Math.floor(n * 0.35)];
   const blur = new Float32Array(n), K = 4;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+  for (let y = 0; y < h; y++) {
+  if (y % 48 === 47) await breathe();
+  for (let x = 0; x < w; x++) {
     let s = 0, c = 0;
     for (let dy = -K; dy <= K; dy += 2) for (let dx = -K; dx <= K; dx += 2) {
       const xx = Math.min(w - 1, Math.max(0, x + dx)), yy = Math.min(h - 1, Math.max(0, y + dy));
@@ -78,6 +84,8 @@ export async function buildPhotoGalaxy(ctx, o, photo, common, N = 150000) {
     }
     blur[y * w + x] = s / c;
   }
+  }
+  await breathe();
   // sky noise (median absolute deviation of the darker half): only light clearly above it is galaxy
   const dev = Float32Array.from(sorted.subarray(0, Math.floor(n * 0.5)), (x) => Math.abs(x - black)).sort();
   const sigma = Math.max(dev[Math.floor(dev.length / 2)] * 1.48, 1e-4);
@@ -120,6 +128,7 @@ export async function buildPhotoGalaxy(ctx, o, photo, common, N = 150000) {
   const lumEach = Ltot / N;
   const hiL = Math.max(sorted[Math.floor(n * 0.995)] - black, 1e-4);
   for (let k = 0, tries = 0; k < N && tries < N * 4; tries++) {
+    if (tries % 12000 === 11999) await breathe();
     // inverse-CDF sampling (binary search)
     const r = rnd();
     let lo = 0, hi = n - 1;
