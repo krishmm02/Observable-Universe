@@ -8,12 +8,21 @@ to the cosmic web of 43,000 galaxies.
 ```bash
 npm install
 npm run images   # downloads the Hubble/Webb photographs (~170 MB, not stored in git)
+python -P scripts/fetch_hires_nebulae.py   # 4096-px nebula photos (~150 MB)
+python -P scripts/fetch_galaxy_photos.py   # whole-galaxy photos for the 3-D galaxies (~23 MB)
 npm run data     # rebuilds public/data from data/raw (only needed after changing the scripts)
 npm run dev      # open the printed URL
 ```
 
 `npm run data` needs the raw catalogues in `data/raw/` (also not in git); the download commands are in
 `scripts/` (see the docstrings) — HYG, OpenNGC, SIMBAD, NASA Exoplanet Archive, 2MRS, JPL SBDB/Horizons.
+
+## Hosting
+
+`npm run build` writes a static site to `dist/` (~385 MB with the photographs, 437 files, largest ~5 MB).
+Any static host works when the site is served from the domain root (Netlify, Cloudflare Pages, Vercel,
+a custom domain). The photographs in `public/images/` are not in git, so either deploy `dist/` from a
+machine that has them (e.g. `npx netlify deploy --prod --dir=dist`) or fetch them in the host's build step.
 
 ## Data & image sources
 
