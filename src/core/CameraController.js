@@ -11,6 +11,8 @@ import * as THREE from 'three';
 const _q = new THREE.Quaternion();
 const _v = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
+const _v3 = new THREE.Vector3();
+const _v4 = new THREE.Vector3();
 const _m = new THREE.Matrix4();
 const X = new THREE.Vector3(1, 0, 0);
 const Y = new THREE.Vector3(0, 1, 0);
@@ -39,6 +41,8 @@ export class CameraController {
     this._angVel = new THREE.Vector3();
     this.zoomTarget = null;      // orbit distance being eased toward (log space)
     this.dollyVel = 0;           // fly-mode wheel impulse (fraction of nearest distance per second)
+    this.pickAt = null;          // (clientX, clientY) => body/star under the cursor, or null (set by Navigator)
+    this.approach = null;        // wheel travel toward a hovered body: { target, log } (log = remaining ln(gap factor))
     this._bind();
   }
 
@@ -69,6 +73,19 @@ export class CameraController {
       // normalise mouse wheels and trackpads; one notch ≈ 100 px
       const px = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
       const steps = THREE.MathUtils.clamp(px / 100, -4, 4) * (e.shiftKey ? 3 : 1);
+      // scrolling in over another planet / moon / star: travel toward it
+      if (steps < 0 && (this.mode === 'orbit' || this.mode === 'fly')) {
+        const t = this.pickAt?.(e.clientX, e.clientY);
+        const current = this.mode === 'orbit' ? this.target : null;
+        if (t && t !== current) {
+          if (this.mode === 'orbit') this.setFly();
+          const same = this.approach?.target === t;
+          this.approach = { target: t, log: (same ? this.approach.log : 0) + steps * Math.log(1.4) };
+          this.dollyVel = 0;
+          return;
+        }
+      }
+      this.approach = null;
       if (this.mode === 'orbit') this.zoom(Math.pow(1.3, steps));
       else if (this.mode === 'fly') this.dollyVel += -steps * 1.2;
     }, { passive: false });
@@ -102,8 +119,29 @@ export class CameraController {
     this.vel.set(0, 0, 0);
   }
 
+  /**
+   * Wheel travel toward a hovered body: close a fraction of the gap to its surface, moving straight
+   * at its centre with the view direction unchanged, so it stays under the cursor while it grows.
+   */
+  _updateApproach(dt) {
+    const a = this.approach;
+    const tp = a.target.getPositionKm(_v3);
+    const toT = _v4.subVectors(tp, this.pos);
+    const dist = toT.length();
+    const R = a.target.radiusKm ?? 0;
+    const gap = dist - R;
+    const minGap = Math.max(R * 0.05, 1e-3);             // stop just above the surface
+    const stepLog = a.log * (1 - Math.exp(-dt * 6));
+    a.log -= stepLog;
+    const newGap = Math.max(gap * Math.exp(stepLog), Math.min(minGap, gap));
+    this.pos.addScaledVector(toT.divideScalar(dist), gap - newGap);
+    this._approachSpeed = (gap - newGap) / Math.max(dt, 1e-6);
+    if (Math.abs(a.log) < 1e-3 || newGap <= minGap) this.approach = null;
+  }
+
   /** Orbit around a target, keeping the current viewing direction. */
   setOrbit(target) {
+    this.approach = null;
     this.target = target;
     this.mode = 'orbit';
     const tp = target.getPositionKm(_v);
@@ -127,6 +165,7 @@ export class CameraController {
     const offset = new THREE.Vector3().subVectors(this.pos, tp);
     const d0 = Math.max(offset.length(), 1e-6);
     const dir0 = offset.clone().normalize();
+    this.approach = null;
     this.flight = {
       target, t: 0, duration, d0, d1: finalDistanceKm,
       dir: dir0, dir0: dir0.clone(), dir1: finalDir ? finalDir.clone().normalize() : null,
@@ -221,7 +260,8 @@ export class CameraController {
       if (k.has('KeyD')) dir.x += 1;
       if (k.has('KeyR') || k.has('Space')) dir.y += 1;
       if (k.has('KeyF') || k.has('KeyC')) dir.y -= 1;
-      if (dir.lengthSq() > 0) dir.normalize().applyQuaternion(cq).multiplyScalar(speed);
+      if (dir.lengthSq() > 0) { this.approach = null; dir.normalize().applyQuaternion(cq).multiplyScalar(speed); }
+      if (this.approach) this._updateApproach(dt);
       // wheel dolly: move along the view direction by a fraction of the distance to the nearest object
       if (Math.abs(this.dollyVel) > 1e-4) {
         const near = Math.max(this.nearest.distKm, 1e-3);
@@ -234,7 +274,7 @@ export class CameraController {
       const maxStep = this.autoSpeed ? Math.max(this.nearest.distKm * 0.5, 1e-4) : Infinity;
       const step = this.vel.length() * dt;
       this.pos.addScaledVector(this.vel, step > maxStep ? maxStep / step * dt : dt);
-      this.speed = this.vel.length();
+      this.speed = this.approach ? Math.max(this.vel.length(), this._approachSpeed ?? 0) : this.vel.length();
       this.commandedSpeed = speed;
     }
     av.multiplyScalar(Math.exp(-dt * 14));

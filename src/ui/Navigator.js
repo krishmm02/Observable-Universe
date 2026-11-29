@@ -31,6 +31,7 @@ export class Navigator {
     $('info-orbit').onclick = () => this.selected && c.setOrbit(this.selected);
 
     c.onClick = (e) => this.select(this.pick(e.clientX, e.clientY));
+    c.pickAt = (x, y) => this.pick(x, y);   // wheel over a body travels toward it
     this.engine.canvas.addEventListener('dblclick', (e) => {
       const t = this.pick(e.clientX, e.clientY);
       if (t) { this.select(t); this.goTo(t); }
