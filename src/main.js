@@ -23,7 +23,7 @@ import { setupFullscreen } from './ui/Fullscreen.js';
 import { setupIntro } from './ui/Intro.js';
 
 setupIntro();
-setupFullscreen(document.getElementById('tb-fullscreen'));   // as early as possible: the first click goes fullscreen
+setupFullscreen(document.getElementById('tb-fullscreen'));   // optional: P or the toolbar button
 
 const loadingFill = document.getElementById('loading-fill');
 const loadingText = document.getElementById('loading-text');
