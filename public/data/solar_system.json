@@ -1,0 +1,1472 @@
+{
+ "sun": {
+  "name": "Sun",
+  "key": "sun",
+  "kind": "star",
+  "teff": 5772,
+  "lum": 3.828e+26,
+  "radius": 695700,
+  "flat": 0.0,
+  "poleRA": 286.13,
+  "poleDec": 63.87,
+  "rot": 609.12,
+  "mass": 1.9885e+30,
+  "textures": {
+   "map": "textures/sun.jpg"
+  }
+ },
+ "bodies": [
+  {
+   "name": "Mercury",
+   "key": "mercury",
+   "kind": "planet",
+   "parent": "sun",
+   "elements": {
+    "a": 0.38709927,
+    "e": 0.20563593,
+    "i": 7.00497902,
+    "L": 252.2503235,
+    "lperi": 77.45779628,
+    "node": 48.33076593
+   },
+   "rates": {
+    "a": 3.7e-07,
+    "e": 1.906e-05,
+    "i": -0.00594749,
+    "L": 149472.67411175,
+    "lperi": 0.16047689,
+    "node": -0.12534081
+   },
+   "radius": 2439.7,
+   "flat": 0.0,
+   "poleRA": 281.01,
+   "poleDec": 61.41,
+   "rot": 1407.6,
+   "albedo": 0.088,
+   "mass": 3.3011e+23,
+   "atmosphere": null,
+   "textures": {
+    "map": "textures/mercury.jpg"
+   },
+   "ring": null
+  },
+  {
+   "name": "Venus",
+   "key": "venus",
+   "kind": "planet",
+   "parent": "sun",
+   "elements": {
+    "a": 0.72333566,
+    "e": 0.00677672,
+    "i": 3.39467605,
+    "L": 181.9790995,
+    "lperi": 131.60246718,
+    "node": 76.67984255
+   },
+   "rates": {
+    "a": 3.9e-06,
+    "e": -4.107e-05,
+    "i": -0.0007889,
+    "L": 58517.81538729,
+    "lperi": 0.00268329,
+    "node": -0.27769418
+   },
+   "radius": 6051.8,
+   "flat": 0.0,
+   "poleRA": 272.76,
+   "poleDec": 67.16,
+   "rot": -5832.5,
+   "albedo": 0.76,
+   "mass": 4.8675e+24,
+   "atmosphere": {
+    "color": [
+     1.0,
+     0.86,
+     0.6
+    ],
+    "thickness": 0.04,
+    "density": 2.5
+   },
+   "textures": {
+    "map": "textures/venus_atmosphere.jpg",
+    "surface": "textures/venus_surface.jpg"
+   },
+   "ring": null
+  },
+  {
+   "name": "Earth",
+   "key": "earth",
+   "kind": "planet",
+   "parent": "sun",
+   "elements": {
+    "a": 1.00000261,
+    "e": 0.01671123,
+    "i": -1.531e-05,
+    "L": 100.46457166,
+    "lperi": 102.93768193,
+    "node": 0.0
+   },
+   "rates": {
+    "a": 5.62e-06,
+    "e": -4.392e-05,
+    "i": -0.01294668,
+    "L": 35999.37244981,
+    "lperi": 0.32327364,
+    "node": 0.0
+   },
+   "radius": 6371.0,
+   "flat": 0.00335,
+   "poleRA": 0.0,
+   "poleDec": 90.0,
+   "rot": 23.9345,
+   "albedo": 0.306,
+   "mass": 5.9722e+24,
+   "atmosphere": {
+    "color": [
+     0.3,
+     0.55,
+     1.0
+    ],
+    "thickness": 0.025,
+    "density": 1.0
+   },
+   "textures": {
+    "map": "textures/earth_day.jpg",
+    "night": "textures/earth_night.jpg",
+    "clouds": "textures/earth_clouds.jpg",
+    "normal": "textures/earth_normal.png",
+    "specular": "textures/earth_specular.jpg"
+   },
+   "ring": null
+  },
+  {
+   "name": "Mars",
+   "key": "mars",
+   "kind": "planet",
+   "parent": "sun",
+   "elements": {
+    "a": 1.52371034,
+    "e": 0.0933941,
+    "i": 1.84969142,
+    "L": -4.55343205,
+    "lperi": -23.94362959,
+    "node": 49.55953891
+   },
+   "rates": {
+    "a": 1.847e-05,
+    "e": 7.882e-05,
+    "i": -0.00813131,
+    "L": 19140.30268499,
+    "lperi": 0.44441088,
+    "node": -0.29257343
+   },
+   "radius": 3389.5,
+   "flat": 0.00589,
+   "poleRA": 317.68,
+   "poleDec": 52.89,
+   "rot": 24.6229,
+   "albedo": 0.25,
+   "mass": 6.4171e+23,
+   "atmosphere": {
+    "color": [
+     0.95,
+     0.65,
+     0.45
+    ],
+    "thickness": 0.012,
+    "density": 0.25
+   },
+   "textures": {
+    "map": "textures/mars.jpg"
+   },
+   "ring": null
+  },
+  {
+   "name": "Jupiter",
+   "key": "jupiter",
+   "kind": "planet",
+   "parent": "sun",
+   "elements": {
+    "a": 5.202887,
+    "e": 0.04838624,
+    "i": 1.30439695,
+    "L": 34.39644051,
+    "lperi": 14.72847983,
+    "node": 100.47390909
+   },
+   "rates": {
+    "a": -0.00011607,
+    "e": -0.00013253,
+    "i": -0.00183714,
+    "L": 3034.74612775,
+    "lperi": 0.21252668,
+    "node": 0.20469106
+   },
+   "radius": 69911,
+   "flat": 0.06487,
+   "poleRA": 268.06,
+   "poleDec": 64.5,
+   "rot": 9.925,
+   "albedo": 0.503,
+   "mass": 1.8982e+27,
+   "atmosphere": {
+    "color": [
+     0.9,
+     0.85,
+     0.75
+    ],
+    "thickness": 0.012,
+    "density": 0.6
+   },
+   "textures": {
+    "map": "textures/jupiter.jpg"
+   },
+   "ring": {
+    "inner": 92000,
+    "outer": 226000,
+    "opacity": 0.03
+   }
+  },
+  {
+   "name": "Saturn",
+   "key": "saturn",
+   "kind": "planet",
+   "parent": "sun",
+   "elements": {
+    "a": 9.53667594,
+    "e": 0.05386179,
+    "i": 2.48599187,
+    "L": 49.95424423,
+    "lperi": 92.59887831,
+    "node": 113.66242448
+   },
+   "rates": {
+    "a": -0.0012506,
+    "e": -0.00050991,
+    "i": 0.00193609,
+    "L": 1222.49362201,
+    "lperi": -0.41897216,
+    "node": -0.28867794
+   },
+   "radius": 58232,
+   "flat": 0.09796,
+   "poleRA": 40.59,
+   "poleDec": 83.54,
+   "rot": 10.656,
+   "albedo": 0.342,
+   "mass": 5.6834e+26,
+   "atmosphere": {
+    "color": [
+     0.95,
+     0.88,
+     0.7
+    ],
+    "thickness": 0.012,
+    "density": 0.6
+   },
+   "textures": {
+    "map": "textures/saturn.jpg",
+    "ring": "textures/saturn_ring.png"
+   },
+   "ring": {
+    "inner": 74500,
+    "outer": 140220
+   }
+  },
+  {
+   "name": "Uranus",
+   "key": "uranus",
+   "kind": "planet",
+   "parent": "sun",
+   "elements": {
+    "a": 19.18916464,
+    "e": 0.04725744,
+    "i": 0.77263783,
+    "L": 313.23810451,
+    "lperi": 170.9542763,
+    "node": 74.01692503
+   },
+   "rates": {
+    "a": -0.00196176,
+    "e": -4.397e-05,
+    "i": -0.00242939,
+    "L": 428.48202785,
+    "lperi": 0.40805281,
+    "node": 0.04240589
+   },
+   "radius": 25362,
+   "flat": 0.02293,
+   "poleRA": 257.31,
+   "poleDec": -15.18,
+   "rot": -17.24,
+   "albedo": 0.3,
+   "mass": 8.681e+25,
+   "atmosphere": {
+    "color": [
+     0.6,
+     0.9,
+     0.95
+    ],
+    "thickness": 0.015,
+    "density": 0.8
+   },
+   "textures": {
+    "map": "textures/uranus.jpg"
+   },
+   "ring": {
+    "inner": 41837,
+    "outer": 51149,
+    "opacity": 0.15
+   }
+  },
+  {
+   "name": "Neptune",
+   "key": "neptune",
+   "kind": "planet",
+   "parent": "sun",
+   "elements": {
+    "a": 30.06992276,
+    "e": 0.00859048,
+    "i": 1.77004347,
+    "L": -55.12002969,
+    "lperi": 44.96476227,
+    "node": 131.78422574
+   },
+   "rates": {
+    "a": 0.00026291,
+    "e": 5.105e-05,
+    "i": 0.00035372,
+    "L": 218.45945325,
+    "lperi": -0.32241464,
+    "node": -0.00508664
+   },
+   "radius": 24622,
+   "flat": 0.01708,
+   "poleRA": 299.36,
+   "poleDec": 43.46,
+   "rot": 16.11,
+   "albedo": 0.29,
+   "mass": 1.02413e+26,
+   "atmosphere": {
+    "color": [
+     0.35,
+     0.55,
+     1.0
+    ],
+    "thickness": 0.015,
+    "density": 0.8
+   },
+   "textures": {
+    "map": "textures/neptune.jpg"
+   },
+   "ring": {
+    "inner": 41900,
+    "outer": 62930,
+    "opacity": 0.06
+   }
+  },
+  {
+   "name": "Pluto",
+   "key": "pluto",
+   "kind": "dwarf",
+   "parent": "sun",
+   "kepler": {
+    "a": 39.6,
+    "e": 0.252,
+    "i": 17.1,
+    "node": 110.0,
+    "peri": 114.0,
+    "epoch": 6043.5,
+    "M0": 38.7
+   },
+   "radius": 1188.3,
+   "color": [
+    0.85,
+    0.75,
+    0.65
+   ],
+   "albedo": 0.5,
+   "textures": {
+    "map": "textures/moons/pluto.jpg"
+   },
+   "shape": null
+  },
+  {
+   "name": "Eris",
+   "key": "eris",
+   "kind": "dwarf",
+   "parent": "sun",
+   "kepler": {
+    "a": 67.9,
+    "e": 0.438,
+    "i": 43.9,
+    "node": 36.0,
+    "peri": 151.0,
+    "epoch": 9655.5,
+    "M0": 212.0
+   },
+   "radius": 1163,
+   "color": [
+    0.95,
+    0.95,
+    0.95
+   ],
+   "albedo": 0.5,
+   "textures": {},
+   "shape": null
+  },
+  {
+   "name": "Haumea",
+   "key": "haumea",
+   "kind": "dwarf",
+   "parent": "sun",
+   "kepler": {
+    "a": 43.1,
+    "e": 0.194,
+    "i": 28.2,
+    "node": 122.0,
+    "peri": 241.0,
+    "epoch": 9655.5,
+    "M0": 223.0
+   },
+   "radius": 780,
+   "color": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "albedo": 0.5,
+   "textures": {},
+   "shape": {
+    "axes": [
+     1.0,
+     0.51,
+     0.8
+    ],
+    "rough": 0.02
+   }
+  },
+  {
+   "name": "Makemake",
+   "key": "makemake",
+   "kind": "dwarf",
+   "parent": "sun",
+   "kepler": {
+    "a": 45.6,
+    "e": 0.159,
+    "i": 29.0,
+    "node": 79.3,
+    "peri": 297.0,
+    "epoch": 9655.5,
+    "M0": 170.0
+   },
+   "radius": 715,
+   "color": [
+    0.85,
+    0.7,
+    0.6
+   ],
+   "albedo": 0.5,
+   "textures": {},
+   "shape": null
+  },
+  {
+   "name": "Gonggong",
+   "key": "gonggong",
+   "kind": "dwarf",
+   "parent": "sun",
+   "kepler": {
+    "a": 66.9,
+    "e": 0.504,
+    "i": 30.9,
+    "node": 337.0,
+    "peri": 207.0,
+    "epoch": 9655.5,
+    "M0": 112.0
+   },
+   "radius": 615,
+   "color": [
+    0.8,
+    0.55,
+    0.45
+   ],
+   "albedo": 0.5,
+   "textures": {},
+   "shape": null
+  },
+  {
+   "name": "Quaoar",
+   "key": "quaoar",
+   "kind": "dwarf",
+   "parent": "sun",
+   "kepler": {
+    "a": 43.2,
+    "e": 0.0352,
+    "i": 7.99,
+    "node": 189.0,
+    "peri": 163.0,
+    "epoch": 9655.5,
+    "M0": 293.0
+   },
+   "radius": 555,
+   "color": [
+    0.7,
+    0.55,
+    0.5
+   ],
+   "albedo": 0.5,
+   "textures": {},
+   "shape": null
+  },
+  {
+   "name": "Sedna",
+   "key": "sedna",
+   "kind": "dwarf",
+   "parent": "sun",
+   "kepler": {
+    "a": 544.0,
+    "e": 0.86,
+    "i": 11.9,
+    "node": 145.0,
+    "peri": 311.0,
+    "epoch": 9655.5,
+    "M0": 359.0
+   },
+   "radius": 500,
+   "color": [
+    0.8,
+    0.4,
+    0.3
+   ],
+   "albedo": 0.5,
+   "textures": {},
+   "shape": null
+  },
+  {
+   "name": "Orcus",
+   "key": "orcus",
+   "kind": "dwarf",
+   "parent": "sun",
+   "kepler": {
+    "a": 39.4,
+    "e": 0.221,
+    "i": 20.6,
+    "node": 268.0,
+    "peri": 73.6,
+    "epoch": 9655.5,
+    "M0": 189.0
+   },
+   "radius": 455,
+   "color": [
+    0.7,
+    0.7,
+    0.7
+   ],
+   "albedo": 0.5,
+   "textures": {},
+   "shape": null
+  },
+  {
+   "name": "Halley's Comet",
+   "key": "halley-comet",
+   "kind": "comet",
+   "parent": "sun",
+   "kepler": {
+    "a": 17.9,
+    "e": 0.968,
+    "i": 162.0,
+    "node": 59.1,
+    "peri": 112.0,
+    "epoch": -11669.5,
+    "M0": 274.0
+   },
+   "radius": 5.5,
+   "color": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "albedo": 0.04,
+   "textures": {},
+   "shape": {
+    "axes": [
+     1.45,
+     0.75,
+     0.8
+    ],
+    "rough": 0.18
+   }
+  },
+  {
+   "name": "Comet Encke",
+   "key": "comet-encke",
+   "kind": "comet",
+   "parent": "sun",
+   "kepler": {
+    "a": 2.22,
+    "e": 0.847,
+    "i": 11.3,
+    "node": 334.0,
+    "peri": 187.0,
+    "epoch": 9131.5,
+    "M0": 130.0
+   },
+   "radius": 2.4,
+   "color": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "albedo": 0.04,
+   "textures": {},
+   "shape": {
+    "axes": [
+     1.2,
+     0.9,
+     1.0
+    ],
+    "rough": 0.15
+   }
+  },
+  {
+   "name": "67P/Churyumov-Gerasimenko",
+   "key": "67p-churyumov-gerasimenko",
+   "kind": "comet",
+   "parent": "sun",
+   "kepler": {
+    "a": 3.46,
+    "e": 0.641,
+    "i": 7.04,
+    "node": 50.1,
+    "peri": 12.8,
+    "epoch": 5760.5,
+    "M0": 8.86
+   },
+   "radius": 2.0,
+   "color": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "albedo": 0.04,
+   "textures": {},
+   "shape": {
+    "axes": [
+     1.35,
+     0.8,
+     0.9
+    ],
+    "rough": 0.22,
+    "bilobed": true
+   }
+  },
+  {
+   "name": "Comet Hale-Bopp",
+   "key": "comet-hale-bopp",
+   "kind": "comet",
+   "parent": "sun",
+   "kepler": {
+    "a": 177.0,
+    "e": 0.995,
+    "i": 89.3,
+    "node": 283.0,
+    "peri": 130.0,
+    "epoch": 8292.5,
+    "M0": 3.88
+   },
+   "radius": 30,
+   "color": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "albedo": 0.04,
+   "textures": {},
+   "shape": {
+    "axes": [
+     1.15,
+     0.9,
+     1.0
+    ],
+    "rough": 0.12
+   }
+  },
+  {
+   "name": "Comet Swift-Tuttle",
+   "key": "comet-swift-tuttle",
+   "kind": "comet",
+   "parent": "sun",
+   "kepler": {
+    "a": 26.1,
+    "e": 0.963,
+    "i": 113.0,
+    "node": 139.0,
+    "peri": 153.0,
+    "epoch": -1544.5,
+    "M0": 7.63
+   },
+   "radius": 13,
+   "color": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "albedo": 0.04,
+   "textures": {},
+   "shape": {
+    "axes": [
+     1.25,
+     0.85,
+     0.95
+    ],
+    "rough": 0.15
+   }
+  },
+  {
+   "name": "Moon",
+   "key": "moon",
+   "kind": "moon",
+   "parent": "earth",
+   "moon": {
+    "a": 384400,
+    "e": 0.0549,
+    "i": 5.145,
+    "period": 27.321661
+   },
+   "kepler": {
+    "a": 381615.85859275,
+    "e": 0.06034114239446371,
+    "i": 5.038859333083681,
+    "node": 323.4692191405215,
+    "peri": 110.7464467277404,
+    "M0": 47.58711754149714,
+    "epoch": 9828.5,
+    "n": 13.176358494456103
+   },
+   "radius": 1737.4,
+   "albedo": 0.12,
+   "color": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "textures": {
+    "map": "textures/moon.jpg"
+   },
+   "shape": null
+  },
+  {
+   "name": "Phobos",
+   "key": "phobos",
+   "kind": "moon",
+   "parent": "mars",
+   "moon": {
+    "a": 9376,
+    "e": 0.0151,
+    "i": 1.075,
+    "period": 0.31891
+   },
+   "kepler": {
+    "a": 9378.756774759755,
+    "e": 0.01484099358482588,
+    "i": 25.66755941266312,
+    "node": 83.47620062054433,
+    "peri": 300.2630681477123,
+    "M0": 245.1447264576981,
+    "epoch": 9828.5,
+    "n": 1128.8451287197013
+   },
+   "radius": 11.1,
+   "albedo": 0.07,
+   "color": [
+    0.45,
+    0.4,
+    0.37
+   ],
+   "textures": {
+    "map": "textures/moons/phobos.jpg"
+   },
+   "shape": {
+    "axes": [
+     1.17,
+     0.82,
+     1.03
+    ],
+    "rough": 0.1
+   }
+  },
+  {
+   "name": "Deimos",
+   "key": "deimos",
+   "kind": "moon",
+   "parent": "mars",
+   "moon": {
+    "a": 23458,
+    "e": 0.0002,
+    "i": 1.788,
+    "period": 1.26244
+   },
+   "kepler": {
+    "a": 23458.02344837053,
+    "e": 0.0003406215502471486,
+    "i": 24.10608642200003,
+    "node": 81.63019474582316,
+    "peri": 25.47711619960456,
+    "M0": 307.0487421789532,
+    "epoch": 9828.5,
+    "n": 285.1620671081398
+   },
+   "radius": 6.2,
+   "albedo": 0.07,
+   "color": [
+    0.5,
+    0.45,
+    0.4
+   ],
+   "textures": {
+    "map": "textures/moons/deimos.jpg"
+   },
+   "shape": {
+    "axes": [
+     1.26,
+     0.82,
+     0.97
+    ],
+    "rough": 0.08
+   }
+  },
+  {
+   "name": "Io",
+   "key": "io",
+   "kind": "moon",
+   "parent": "jupiter",
+   "moon": {
+    "a": 421800,
+    "e": 0.0041,
+    "i": 0.036,
+    "period": 1.769138
+   },
+   "kepler": {
+    "a": 422021.1629759193,
+    "e": 0.00384642767927718,
+    "i": 2.231342038674927,
+    "node": 338.3658260544406,
+    "peri": 353.3532177180171,
+    "M0": 237.6852710512512,
+    "epoch": 9828.5,
+    "n": 203.48893076741328
+   },
+   "radius": 1821.6,
+   "albedo": 0.63,
+   "color": [
+    0.95,
+    0.85,
+    0.45
+   ],
+   "textures": {
+    "map": "textures/moons/io.jpg"
+   },
+   "shape": null
+  },
+  {
+   "name": "Europa",
+   "key": "europa",
+   "kind": "moon",
+   "parent": "jupiter",
+   "moon": {
+    "a": 671100,
+    "e": 0.0094,
+    "i": 0.466,
+    "period": 3.551181
+   },
+   "kepler": {
+    "a": 671221.6546764118,
+    "e": 0.009380447386609104,
+    "i": 2.064172562569982,
+    "node": 326.2449245666482,
+    "peri": 192.0694734703533,
+    "M0": 295.9069372323392,
+    "epoch": 9828.5,
+    "n": 101.37472576024707
+   },
+   "radius": 1560.8,
+   "albedo": 0.67,
+   "color": [
+    0.85,
+    0.8,
+    0.7
+   ],
+   "textures": {
+    "map": "textures/moons/europa.jpg"
+   },
+   "shape": null
+  },
+  {
+   "name": "Ganymede",
+   "key": "ganymede",
+   "kind": "moon",
+   "parent": "jupiter",
+   "moon": {
+    "a": 1070400,
+    "e": 0.0013,
+    "i": 0.177,
+    "period": 7.154553
+   },
+   "kepler": {
+    "a": 1070708.368125836,
+    "e": 0.002609108345806032,
+    "i": 2.344173311696099,
+    "node": 339.0434835971466,
+    "peri": 2.243264227786939,
+    "M0": 145.3174997800246,
+    "epoch": 9828.5,
+    "n": 50.31760894076821
+   },
+   "radius": 2634.1,
+   "albedo": 0.43,
+   "color": [
+    0.6,
+    0.57,
+    0.52
+   ],
+   "textures": {
+    "map": "textures/moons/ganymede.jpg"
+   },
+   "shape": null
+  },
+  {
+   "name": "Callisto",
+   "key": "callisto",
+   "kind": "moon",
+   "parent": "jupiter",
+   "moon": {
+    "a": 1882700,
+    "e": 0.0074,
+    "i": 0.192,
+    "period": 16.689018
+   },
+   "kepler": {
+    "a": 1883053.369128338,
+    "e": 0.007212056348952103,
+    "i": 1.952404709084796,
+    "node": 336.7578965872012,
+    "peri": 35.57432656247777,
+    "M0": 38.15015178586171,
+    "epoch": 9828.5,
+    "n": 21.571071467476397
+   },
+   "radius": 2410.3,
+   "albedo": 0.22,
+   "color": [
+    0.4,
+    0.37,
+    0.33
+   ],
+   "textures": {
+    "map": "textures/moons/callisto.jpg"
+   },
+   "shape": null
+  },
+  {
+   "name": "Mimas",
+   "key": "mimas",
+   "kind": "moon",
+   "parent": "saturn",
+   "moon": {
+    "a": 185539,
+    "e": 0.0196,
+    "i": 1.574,
+    "period": 0.942422
+   },
+   "kepler": {
+    "a": 186003.8883159669,
+    "e": 0.01728274105599322,
+    "i": 29.42959310385919,
+    "node": 171.1185431684146,
+    "peri": 217.2168122944593,
+    "M0": 212.3918782134285,
+    "epoch": 9828.5,
+    "n": 381.99447805760053
+   },
+   "radius": 198.2,
+   "albedo": 0.96,
+   "color": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "textures": {
+    "map": "textures/moons/mimas.jpg"
+   },
+   "shape": null
+  },
+  {
+   "name": "Enceladus",
+   "key": "enceladus",
+   "kind": "moon",
+   "parent": "saturn",
+   "moon": {
+    "a": 238042,
+    "e": 0.0047,
+    "i": 0.009,
+    "period": 1.370218
+   },
+   "kepler": {
+    "a": 238411.7102920617,
+    "e": 0.004877978636880703,
+    "i": 28.044393982708,
+    "node": 169.5365465442758,
+    "peri": 193.9676917307494,
+    "M0": 288.4018616207047,
+    "epoch": 9828.5,
+    "n": 262.73191565137813
+   },
+   "radius": 252.1,
+   "albedo": 1.375,
+   "color": [
+    0.97,
+    0.97,
+    1.0
+   ],
+   "textures": {
+    "map": "textures/moons/enceladus.jpg"
+   },
+   "shape": null
+  },
+  {
+   "name": "Tethys",
+   "key": "tethys",
+   "kind": "moon",
+   "parent": "saturn",
+   "moon": {
+    "a": 294672,
+    "e": 0.0001,
+    "i": 1.091,
+    "period": 1.887802
+   },
+   "kepler": {
+    "a": 294975.6832459523,
+    "e": 0.0009493606610781508,
+    "i": 28.34551543027332,
+    "node": 171.7500498521158,
+    "peri": 262.9472274839778,
+    "M0": 359.9802064461301,
+    "epoch": 9828.5,
+    "n": 190.69796514676858
+   },
+   "radius": 531.1,
+   "albedo": 1.229,
+   "color": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "textures": {
+    "map": "textures/moons/tethys.jpg"
+   },
+   "shape": null
+  },
+  {
+   "name": "Dione",
+   "key": "dione",
+   "kind": "moon",
+   "parent": "saturn",
+   "moon": {
+    "a": 377415,
+    "e": 0.0022,
+    "i": 0.028,
+    "period": 2.736915
+   },
+   "kepler": {
+    "a": 377644.200184414,
+    "e": 0.002009541662740385,
+    "i": 28.02611910557819,
+    "node": 169.5535304335789,
+    "peri": 263.8993866888939,
+    "M0": 264.121907275504,
+    "epoch": 9828.5,
+    "n": 131.53495815544142
+   },
+   "radius": 561.4,
+   "albedo": 0.998,
+   "color": [
+    0.85,
+    0.85,
+    0.85
+   ],
+   "textures": {
+    "map": "textures/moons/dione.jpg"
+   },
+   "shape": null
+  },
+  {
+   "name": "Rhea",
+   "key": "rhea",
+   "kind": "moon",
+   "parent": "saturn",
+   "moon": {
+    "a": 527068,
+    "e": 0.001,
+    "i": 0.333,
+    "period": 4.518212
+   },
+   "kepler": {
+    "a": 527240.5570695004,
+    "e": 0.001107101035281325,
+    "i": 28.27904731683108,
+    "node": 169.9557203649341,
+    "peri": 192.5588182268946,
+    "M0": 52.89287831276328,
+    "epoch": 9828.5,
+    "n": 79.67753615810857
+   },
+   "radius": 763.8,
+   "albedo": 0.949,
+   "color": [
+    0.82,
+    0.8,
+    0.78
+   ],
+   "textures": {
+    "map": "textures/moons/rhea.jpg"
+   },
+   "shape": null
+  },
+  {
+   "name": "Titan",
+   "key": "titan",
+   "kind": "moon",
+   "parent": "saturn",
+   "moon": {
+    "a": 1221865,
+    "e": 0.0288,
+    "i": 0.306,
+    "period": 15.945421
+   },
+   "kepler": {
+    "a": 1221928.5170803,
+    "e": 0.02874859650930239,
+    "i": 27.7048559795785,
+    "node": 169.0810592509963,
+    "peri": 178.3870769771331,
+    "M0": 287.4164439346662,
+    "epoch": 9828.5,
+    "n": 22.57701442940892
+   },
+   "radius": 2574.7,
+   "albedo": 0.22,
+   "color": [
+    0.85,
+    0.6,
+    0.3
+   ],
+   "textures": {
+    "map": "textures/moons/titan.jpg"
+   },
+   "shape": null
+  },
+  {
+   "name": "Iapetus",
+   "key": "iapetus",
+   "kind": "moon",
+   "parent": "saturn",
+   "moon": {
+    "a": 3560854,
+    "e": 0.0293,
+    "i": 8.298,
+    "period": 79.330183
+   },
+   "kepler": {
+    "a": 3561755.845199832,
+    "e": 0.02844586525061229,
+    "i": 16.97469910451133,
+    "node": 138.8587838744621,
+    "peri": 231.7976610198023,
+    "M0": 168.0147235492691,
+    "epoch": 9828.5,
+    "n": 4.537995330226328
+   },
+   "radius": 734.5,
+   "albedo": 0.6,
+   "color": [
+    0.6,
+    0.55,
+    0.45
+   ],
+   "textures": {
+    "map": "textures/moons/iapetus.jpg"
+   },
+   "shape": null
+  },
+  {
+   "name": "Miranda",
+   "key": "miranda",
+   "kind": "moon",
+   "parent": "uranus",
+   "moon": {
+    "a": 129900,
+    "e": 0.0013,
+    "i": 4.338,
+    "period": 1.413479
+   },
+   "kepler": {
+    "a": 129872.1758922439,
+    "e": 0.001435118558342991,
+    "i": 97.7920248399303,
+    "node": 163.1798752684655,
+    "peri": 77.91603907654196,
+    "M0": 32.57362666838196,
+    "epoch": 9828.5,
+    "n": 254.69073116756599
+   },
+   "radius": 235.8,
+   "albedo": 0.32,
+   "color": [
+    0.7,
+    0.7,
+    0.7
+   ],
+   "textures": {
+    "map": "textures/moons/miranda.jpg"
+   },
+   "shape": null
+  },
+  {
+   "name": "Ariel",
+   "key": "ariel",
+   "kind": "moon",
+   "parent": "uranus",
+   "moon": {
+    "a": 190900,
+    "e": 0.0012,
+    "i": 0.041,
+    "period": 2.520379
+   },
+   "kepler": {
+    "a": 190941.88446418,
+    "e": 0.0004479911146712355,
+    "i": 97.71855441020202,
+    "node": 167.6660124661899,
+    "peri": 259.9703050326581,
+    "M0": 158.2629464162891,
+    "epoch": 9828.5,
+    "n": 142.83566082720097
+   },
+   "radius": 578.9,
+   "albedo": 0.39,
+   "color": [
+    0.72,
+    0.72,
+    0.72
+   ],
+   "textures": {
+    "map": "textures/moons/ariel.jpg"
+   },
+   "shape": null
+  },
+  {
+   "name": "Umbriel",
+   "key": "umbriel",
+   "kind": "moon",
+   "parent": "uranus",
+   "moon": {
+    "a": 266000,
+    "e": 0.0039,
+    "i": 0.128,
+    "period": 4.144177
+   },
+   "kepler": {
+    "a": 266011.2553348269,
+    "e": 0.004450024651869128,
+    "i": 97.71492221604088,
+    "node": 167.7254688407933,
+    "peri": 63.24658227757983,
+    "M0": 53.68108970361342,
+    "epoch": 9828.5,
+    "n": 86.86887649827698
+   },
+   "radius": 584.7,
+   "albedo": 0.21,
+   "color": [
+    0.45,
+    0.45,
+    0.45
+   ],
+   "textures": {
+    "map": "textures/moons/umbriel.jpg"
+   },
+   "shape": null
+  },
+  {
+   "name": "Titania",
+   "key": "titania",
+   "kind": "moon",
+   "parent": "uranus",
+   "moon": {
+    "a": 436300,
+    "e": 0.0011,
+    "i": 0.079,
+    "period": 8.705872
+   },
+   "kepler": {
+    "a": 436232.2790317095,
+    "e": 0.002290341770060944,
+    "i": 97.76197926510189,
+    "node": 167.6439746611475,
+    "peri": 239.9153454085096,
+    "M0": 18.98285657460413,
+    "epoch": 9828.5,
+    "n": 41.35140052598982
+   },
+   "radius": 788.9,
+   "albedo": 0.27,
+   "color": [
+    0.65,
+    0.62,
+    0.6
+   ],
+   "textures": {
+    "map": "textures/moons/titania.jpg"
+   },
+   "shape": null
+  },
+  {
+   "name": "Oberon",
+   "key": "oberon",
+   "kind": "moon",
+   "parent": "uranus",
+   "moon": {
+    "a": 583500,
+    "e": 0.0014,
+    "i": 0.068,
+    "period": 13.463239
+   },
+   "kepler": {
+    "a": 583532.2793590616,
+    "e": 0.0006298781227300627,
+    "i": 97.90572341965022,
+    "node": 167.7079727303161,
+    "peri": 168.9515588297962,
+    "M0": 187.5354728952499,
+    "epoch": 9828.5,
+    "n": 26.739479259040117
+   },
+   "radius": 761.4,
+   "albedo": 0.23,
+   "color": [
+    0.6,
+    0.55,
+    0.52
+   ],
+   "textures": {
+    "map": "textures/moons/oberon.jpg"
+   },
+   "shape": null
+  },
+  {
+   "name": "Triton",
+   "key": "triton",
+   "kind": "moon",
+   "parent": "neptune",
+   "moon": {
+    "a": 354759,
+    "e": 0.0,
+    "i": 156.865,
+    "period": -5.876854
+   },
+   "kepler": {
+    "a": 354766.525632675,
+    "e": 0.0001164923167961028,
+    "i": 129.1229373154585,
+    "node": 222.901365237539,
+    "peri": 118.4393459940262,
+    "M0": 108.8071078399611,
+    "epoch": 9828.5,
+    "n": 61.257264516014864
+   },
+   "radius": 1353.4,
+   "albedo": 0.76,
+   "color": [
+    0.85,
+    0.78,
+    0.75
+   ],
+   "textures": {
+    "map": "textures/moons/triton.jpg"
+   },
+   "shape": null
+  },
+  {
+   "name": "Nereid",
+   "key": "nereid",
+   "kind": "moon",
+   "parent": "neptune",
+   "moon": {
+    "a": 5513818,
+    "e": 0.7507,
+    "i": 7.09,
+    "period": 360.13
+   },
+   "kepler": {
+    "a": 5524527.581356933,
+    "e": 0.7459991593134704,
+    "i": 5.071270548094462,
+    "node": 319.2639069738543,
+    "peri": 296.7074752880766,
+    "M0": 322.1161523876434,
+    "epoch": 9828.5,
+    "n": 0.9996390192430511
+   },
+   "radius": 178.0,
+   "albedo": 0.16,
+   "color": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "textures": {},
+   "shape": {
+    "axes": [
+     1.1,
+     0.9,
+     1.0
+    ],
+    "rough": 0.08
+   }
+  },
+  {
+   "name": "Charon",
+   "key": "charon",
+   "kind": "moon",
+   "parent": "pluto",
+   "moon": {
+    "a": 19591,
+    "e": 0.0002,
+    "i": 0.08,
+    "period": 6.38723
+   },
+   "kepler": {
+    "a": 19595.76442624397,
+    "e": 0.0001606524266703322,
+    "i": 112.887766453669,
+    "node": 227.3930866427152,
+    "peri": 172.5125731561533,
+    "M0": 67.87025698743307,
+    "epoch": 9828.5,
+    "n": 56.362460722410184
+   },
+   "radius": 606.0,
+   "albedo": 0.35,
+   "color": [
+    0.6,
+    0.58,
+    0.56
+   ],
+   "textures": {
+    "map": "textures/moons/charon.jpg"
+   },
+   "shape": null
+  }
+ ],
+ "frame": "Orbital elements are J2000 ecliptic; engine converts ecliptic -> equatorial -> galactic."
+}

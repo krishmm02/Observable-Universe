@@ -1,0 +1,242 @@
+import * as THREE from 'three';
+
+/**
+ * Flight camera with two modes:
+ *   fly   — free flight. Drag = look, W/A/S/D/R/F = move, Q/E = roll, wheel = speed.
+ *   orbit — circle a target body. Drag = orbit, wheel / W/S = zoom (logarithmic).
+ * Position is kept in double precision (JS numbers) in km, heliocentric galactic frame.
+ * "Auto speed" scales velocity with the distance to the nearest object, so the same key press
+ * crosses a room-sized gap near a moon and a light-year gap in interstellar space.
+ */
+const _q = new THREE.Quaternion();
+const _v = new THREE.Vector3();
+const _v2 = new THREE.Vector3();
+const _m = new THREE.Matrix4();
+const X = new THREE.Vector3(1, 0, 0);
+const Y = new THREE.Vector3(0, 1, 0);
+const Z = new THREE.Vector3(0, 0, 1);
+
+export class CameraController {
+  constructor(camera, dom) {
+    this.camera = camera;          // only its quaternion is used
+    this.dom = dom;
+    this.pos = new THREE.Vector3(); // km (double precision)
+    this.vel = new THREE.Vector3();
+    this.mode = 'fly';
+    this.target = null;            // { name, radiusKm, getPositionKm(outVec3) }
+    this.orbitDistance = 1;
+    this.autoSpeed = true;
+    this.autoFactor = 0.6;         // fraction of the distance to the nearest object covered per second
+    this.manualSpeed = 1000;       // km/s
+    this.speed = 0;                // current commanded speed (km/s), for the HUD
+    this.nearest = { distKm: Infinity, name: '' };
+    this.nearestProvider = null;   // (posKm) => { distKm (to surface), name }
+    this.keys = new Set();
+    this.lookSensitivity = 0.0035;
+    this.flight = null;
+    this.onTargetChange = null;
+    this._drag = null;
+    this._angVel = new THREE.Vector3();
+    this.zoomTarget = null;      // orbit distance being eased toward (log space)
+    this.dollyVel = 0;           // fly-mode wheel impulse (fraction of nearest distance per second)
+    this._bind();
+  }
+
+  _bind() {
+    const d = this.dom;
+    d.addEventListener('contextmenu', (e) => e.preventDefault());
+    d.addEventListener('pointerdown', (e) => {
+      d.setPointerCapture(e.pointerId);
+      this._drag = { x: e.clientX, y: e.clientY, button: e.button, moved: 0 };
+    });
+    d.addEventListener('pointermove', (e) => {
+      if (!this._drag) return;
+      const dx = e.clientX - this._drag.x, dy = e.clientY - this._drag.y;
+      this._drag.x = e.clientX; this._drag.y = e.clientY;
+      this._drag.moved += Math.abs(dx) + Math.abs(dy);
+      const s = this.lookSensitivity * (this.camera.fov / 60);
+      if (this._drag.button === 2) this._angVel.z += dx * s; // right-drag = roll
+      else { this._angVel.x += -dy * s; this._angVel.y += -dx * s; }
+    });
+    const end = (e) => {
+      if (this._drag && this._drag.moved < 4 && e.type === 'pointerup') this.onClick?.(e);
+      this._drag = null;
+    };
+    d.addEventListener('pointerup', end);
+    d.addEventListener('pointercancel', end);
+    d.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      // normalise mouse wheels and trackpads; one notch ≈ 100 px
+      const px = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+      const steps = THREE.MathUtils.clamp(px / 100, -4, 4) * (e.shiftKey ? 3 : 1);
+      if (this.mode === 'orbit') this.zoom(Math.pow(1.3, steps));
+      else if (this.mode === 'fly') this.dollyVel += -steps * 1.2;
+    }, { passive: false });
+    window.addEventListener('keydown', (e) => {
+      if (e.target instanceof HTMLInputElement) return;
+      this.keys.add(e.code);
+    });
+    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    window.addEventListener('blur', () => this.keys.clear());
+  }
+
+  zoom(factor) {
+    const min = this.target ? this.target.radiusKm * 1.02 + 0.001 : 1e-3;
+    this.zoomTarget = Math.min(Math.max((this.zoomTarget ?? this.orbitDistance) * factor, min), 1e24);
+  }
+
+  /** Ease the orbit distance to an absolute value (scale presets). */
+  zoomTo(distanceKm) {
+    const min = this.target ? this.target.radiusKm * 1.02 : 1e-3;
+    this.zoomTarget = Math.max(distanceKm, min);
+  }
+
+  /** Speed multiplier for keyboard flight (+ / - keys). */
+  changeSpeed(f) {
+    if (this.autoSpeed) this.autoFactor = THREE.MathUtils.clamp(this.autoFactor * f, 0.01, 50);
+    else this.manualSpeed = THREE.MathUtils.clamp(this.manualSpeed * f, 1e-3, 1e24);
+  }
+
+  setFly() {
+    this.mode = 'fly';
+    this.vel.set(0, 0, 0);
+  }
+
+  /** Orbit around a target, keeping the current viewing direction. */
+  setOrbit(target) {
+    this.target = target;
+    this.mode = 'orbit';
+    const tp = target.getPositionKm(_v);
+    this.orbitDistance = Math.max(this.pos.distanceTo(tp), target.radiusKm * 1.05);
+    this.zoomTarget = null;
+    this.lookAt(tp, target.pole);
+    this.onTargetChange?.(target);
+  }
+
+  lookAt(pointKm, upVec = Z) {
+    _v2.subVectors(pointKm, this.pos).normalize();
+    if (_v2.lengthSq() === 0) return;
+    const up = Math.abs(_v2.dot(upVec)) > 0.999 ? (Math.abs(_v2.dot(Z)) > 0.999 ? Y : Z) : upVec;
+    _m.lookAt(new THREE.Vector3(), _v2.clone(), up);
+    this.camera.quaternion.setFromRotationMatrix(_m);
+  }
+
+  /** Smooth logarithmic flight to a target, ending in orbit at `finalDistanceKm`. */
+  flyTo(target, finalDistanceKm, duration = 6, finalDir = null) {
+    const tp = target.getPositionKm(new THREE.Vector3());
+    const offset = new THREE.Vector3().subVectors(this.pos, tp);
+    const d0 = Math.max(offset.length(), 1e-6);
+    const dir0 = offset.clone().normalize();
+    this.flight = {
+      target, t: 0, duration, d0, d1: finalDistanceKm,
+      dir: dir0, dir0: dir0.clone(), dir1: finalDir ? finalDir.clone().normalize() : null,
+      q0: this.camera.quaternion.clone(),
+    };
+    this.target = target;
+    this.mode = 'flight';
+    this.onTargetChange?.(target);
+  }
+
+  _updateFlight(dt) {
+    const f = this.flight;
+    f.t = Math.min(f.t + dt / f.duration, 1);
+    const ease = f.t < 0.5 ? 4 * f.t ** 3 : 1 - Math.pow(-2 * f.t + 2, 3) / 2;
+    const d = Math.exp(Math.log(f.d0) + (Math.log(f.d1) - Math.log(f.d0)) * ease);
+    const tp = f.target.getPositionKm(_v);
+    if (f.dir1) {   // swing round to the requested viewing direction while travelling
+      const a = ease;
+      f.dir.copy(f.dir0).multiplyScalar(1 - a).addScaledVector(f.dir1, a).normalize();
+    }
+    this.pos.copy(tp).addScaledVector(f.dir, d);
+    // Turn to face the target during the first part of the flight
+    _v2.subVectors(tp, this.pos).normalize();
+    const pole = f.target.pole ?? Z;
+    const up = Math.abs(_v2.dot(pole)) > 0.999 ? (Math.abs(_v2.dot(Z)) > 0.999 ? Y : Z) : pole;
+    _m.lookAt(new THREE.Vector3(), _v2.clone(), up);
+    _q.setFromRotationMatrix(_m);
+    const turn = Math.min(f.t / 0.25, 1);
+    this.camera.quaternion.slerpQuaternions(f.q0, _q, turn * turn * (3 - 2 * turn));
+    this.speed = Math.abs(d - (f._lastD ?? d)) / Math.max(dt, 1e-6);
+    f._lastD = d;
+    if (f.t >= 1) {
+      this.flight = null;
+      this.mode = 'orbit';
+      this.orbitDistance = d;
+      this.zoomTarget = null;
+    }
+  }
+
+  update(dt) {
+    // Nearest object (for auto speed & HUD)
+    if (this.nearestProvider) this.nearest = this.nearestProvider(this.pos);
+
+    // Rotation from mouse with light inertia
+    const av = this._angVel;
+    const k = this.keys;
+    if (k.has('KeyQ')) av.z += 1.6 * dt;
+    if (k.has('KeyE')) av.z -= 1.6 * dt;
+
+    if (this.mode === 'flight') {
+      this._updateFlight(dt);
+      av.set(0, 0, 0);
+      return;
+    }
+
+    const cq = this.camera.quaternion;
+    if (this.mode === 'orbit' && this.target) {
+      const tp = this.target.getPositionKm(_v);
+      // orbit: rotate camera orientation; position follows on a sphere around the target
+      _q.setFromAxisAngle(Y, av.y); cq.multiply(_q);
+      _q.setFromAxisAngle(X, av.x); cq.multiply(_q);
+      _q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), av.z); cq.multiply(_q);
+      cq.normalize();
+      // W/S zoom continuously in orbit mode
+      if (k.has('KeyW')) this.zoom(Math.exp(-1.5 * dt));
+      if (k.has('KeyS')) this.zoom(Math.exp(1.5 * dt));
+      if (this.zoomTarget) {
+        const a = 1 - Math.exp(-dt * 7);
+        this.orbitDistance = Math.exp(Math.log(this.orbitDistance) + (Math.log(this.zoomTarget) - Math.log(this.orbitDistance)) * a);
+        if (Math.abs(Math.log(this.orbitDistance / this.zoomTarget)) < 1e-4) { this.orbitDistance = this.zoomTarget; this.zoomTarget = null; }
+      }
+      const back = _v2.set(0, 0, 1).applyQuaternion(cq);
+      this.pos.copy(tp).addScaledVector(back, this.orbitDistance);
+      this.speed = 0;
+      // Moving keys (A/D/R/F) leave orbit and switch to free flight
+      if (['KeyA', 'KeyD', 'KeyR', 'KeyF'].some((c) => k.has(c))) this.setFly();
+    } else {
+      _q.setFromAxisAngle(Y, av.y); cq.multiply(_q);
+      _q.setFromAxisAngle(X, av.x); cq.multiply(_q);
+      _q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), av.z); cq.multiply(_q);
+      cq.normalize();
+
+      let speed = this.autoSpeed
+        ? Math.max(this.nearest.distKm, 1e-3) * this.autoFactor
+        : this.manualSpeed;
+      if (k.has('ShiftLeft') || k.has('ShiftRight')) speed *= 10;
+      if (k.has('ControlLeft') || k.has('ControlRight')) speed *= 0.1;
+      const dir = _v2.set(0, 0, 0);
+      if (k.has('KeyW')) dir.z -= 1;
+      if (k.has('KeyS')) dir.z += 1;
+      if (k.has('KeyA')) dir.x -= 1;
+      if (k.has('KeyD')) dir.x += 1;
+      if (k.has('KeyR') || k.has('Space')) dir.y += 1;
+      if (k.has('KeyF') || k.has('KeyC')) dir.y -= 1;
+      if (dir.lengthSq() > 0) dir.normalize().applyQuaternion(cq).multiplyScalar(speed);
+      // wheel dolly: move along the view direction by a fraction of the distance to the nearest object
+      if (Math.abs(this.dollyVel) > 1e-4) {
+        const near = Math.max(this.nearest.distKm, 1e-3);
+        const stepKm = this.dollyVel * near * dt * 1.6;
+        this.pos.addScaledVector(_v.set(0, 0, -1).applyQuaternion(cq), Math.min(stepKm, near * 0.6));
+        this.dollyVel *= Math.exp(-dt * 6);
+      }
+      // Exponential smoothing; never approach a surface faster than the remaining gap allows
+      this.vel.lerp(dir, 1 - Math.exp(-dt * 6));
+      const maxStep = this.autoSpeed ? Math.max(this.nearest.distKm * 0.5, 1e-4) : Infinity;
+      const step = this.vel.length() * dt;
+      this.pos.addScaledVector(this.vel, step > maxStep ? maxStep / step * dt : dt);
+      this.speed = this.vel.length();
+      this.commandedSpeed = speed;
+    }
+    av.multiplyScalar(Math.exp(-dt * 14));
+  }
+}

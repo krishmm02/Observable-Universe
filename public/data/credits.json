@@ -1,0 +1,60 @@
+{
+ "data": [
+  {
+   "what": "Star catalog (positions, magnitudes, colours, motions)",
+   "source": "HYG Database v4.1 (Hipparcos, Yale, Gliese) by D. Nash / astronexus",
+   "license": "CC BY-SA 4.0",
+   "url": "https://github.com/astronexus/HYG-Database"
+  },
+  {
+   "what": "Nebulae, star clusters and galaxies",
+   "source": "OpenNGC by M. Verga",
+   "license": "CC BY-SA 4.0",
+   "url": "https://github.com/mattiaverga/OpenNGC"
+  },
+  {
+   "what": "Object distances, redshifts, parallaxes",
+   "source": "SIMBAD astronomical database, CDS Strasbourg (Harvard mirror)",
+   "license": "Acknowledgement requested",
+   "url": "https://simbad.cds.unistra.fr"
+  },
+  {
+   "what": "Confirmed exoplanets",
+   "source": "NASA Exoplanet Archive (Planetary Systems Composite Parameters)",
+   "license": "Public / NASA",
+   "url": "https://exoplanetarchive.ipac.caltech.edu"
+  },
+  {
+   "what": "Large-scale galaxy distribution",
+   "source": "2MASS Redshift Survey v2.4 (Huchra et al. 2012, ApJS 199, 26)",
+   "license": "Public",
+   "url": "http://tdc-www.harvard.edu/2mrs/"
+  },
+  {
+   "what": "Planetary orbits",
+   "source": "JPL Solar System Dynamics: approximate Keplerian elements (Standish) & planetary satellite mean elements",
+   "license": "Public / NASA",
+   "url": "https://ssd.jpl.nasa.gov"
+  }
+ ],
+ "images": [
+  {
+   "what": "Sun & planet surface maps",
+   "source": "Solar System Scope (based on NASA mission data)",
+   "license": "CC BY 4.0",
+   "url": "https://www.solarsystemscope.com/textures/"
+  },
+  {
+   "what": "Milky Way 360° panorama",
+   "source": "ESO / S. Brunier",
+   "license": "CC BY 4.0",
+   "url": "https://www.eso.org/public/images/eso0932a/"
+  },
+  {
+   "what": "Nebula, cluster and galaxy photographs",
+   "source": "ESA/Hubble & NASA; ESA/Webb, NASA & CSA (see each object's credit)",
+   "license": "CC BY 4.0",
+   "url": "https://esahubble.org/images/ / https://esawebb.org/images/"
+  }
+ ]
+}

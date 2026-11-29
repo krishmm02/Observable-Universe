@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Observable Universe</title>
+  <link rel="stylesheet" href="/src/ui/style.css" />
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="labels"></div>
+
+  <div id="search-box" class="hidden">
+    <input id="search" type="text" placeholder="Search planets, moons, stars…  ( / )" autocomplete="off" spellcheck="false" />
+    <div id="search-results" class="panel hidden"></div>
+  </div>
+
+  <div id="loading">
+    <div class="loading-inner">
+      <div class="loading-title">Observable Universe</div>
+      <div class="loading-bar"><div id="loading-fill"></div></div>
+      <div id="loading-text">Loading…</div>
+    </div>
+  </div>
+
+  <div id="hud" class="panel hidden">
+    <div class="hud-row big" id="hud-focus">—</div>
+    <div class="hud-grid">
+      <span>Distance from Sun</span><b id="hud-sun">—</b>
+      <span>Nearest</span><b id="hud-nearest">—</b>
+      <span>Galactic l / b</span><b id="hud-lb">—</b>
+      <span>Speed</span><b id="hud-speed">—</b>
+      <span>Mode</span><b id="hud-mode">—</b>
+      <span>Date</span><b id="hud-date">—</b>
+      <span>Time rate</span><b id="hud-rate">—</b>
+      <span>Exposure</span><b id="hud-ev">—</b>
+      <span>FPS</span><b id="hud-fps">—</b>
+    </div>
+  </div>
+
+  <div id="settings" class="panel hidden">
+    <div class="panel-title">Display</div>
+    <label><input type="checkbox" id="set-autoexp" checked /> Automatic exposure (eye adaptation)</label>
+    <label><input type="checkbox" id="set-keepstars" checked /> Keep stars visible near bright objects</label>
+    <label>Exposure compensation <span id="set-ev-val">0 EV</span>
+      <input type="range" id="set-ev" min="-6" max="6" step="0.25" value="0" /></label>
+    <label>Glare (bloom) <span id="set-bloom-val"></span>
+      <input type="range" id="set-bloom" min="0" max="1" step="0.01" value="0.12" /></label>
+    <label>Night-side visibility <span id="set-night-val">6%</span>
+      <input type="range" id="set-night" min="0" max="15" step="0.5" value="6" /></label>
+    <label>Star brightness boost <span id="set-stars-val">×1</span>
+      <input type="range" id="set-stars" min="0" max="4" step="0.25" value="0" /></label>
+    <label>Field of view <span id="set-fov-val">60°</span>
+      <input type="range" id="set-fov" min="10" max="110" step="1" value="60" /></label>
+    <label><input type="checkbox" id="set-autospeed" checked /> Automatic speed (scales with distance)</label>
+    <label><input type="checkbox" id="set-asteroids" /> Enhance asteroids (×1,000,000, not physical)</label>
+  </div>
+
+  <div id="toolbar" class="panel hidden">
+    <button id="tb-zoomin" title="Zoom in (wheel)">＋</button>
+    <button id="tb-zoomout" title="Zoom out (wheel)">－</button>
+    <span class="tb-sep"></span>
+    <button data-scale="planet" title="Close view of the selected body">Planet</button>
+    <button data-scale="system" title="Whole solar system">Solar System</button>
+    <button data-scale="stars" title="Our stellar neighbourhood">Nearby Stars</button>
+    <button data-scale="galaxy" title="The Milky Way">Galaxy</button>
+    <button data-scale="universe" title="The cosmic web: 43,000 galaxies out to ~1 billion ly">Universe</button>
+    <span class="tb-sep"></span>
+    <button id="tb-home" title="Back to Earth (Home)">⌂ Earth</button>
+  </div>
+
+  <div id="info" class="panel hidden">
+    <div class="info-head"><span id="info-name">—</span><button id="info-close" title="Close">×</button></div>
+    <div id="info-type" class="dim"></div>
+    <div id="info-grid" class="hud-grid"></div>
+    <div class="info-actions"><button id="info-fly">Fly to</button><button id="info-orbit">Orbit</button></div>
+  </div>
+
+  <div id="help" class="panel hidden">
+    <div class="panel-title">Controls <span class="dim">(H to hide)</span></div>
+    <div class="help-grid">
+      <kbd>Drag</kbd><span>look around / orbit</span>
+      <kbd>Right-drag</kbd><span>roll</span>
+      <kbd>W A S D</kbd><span>fly forward / left / back / right</span>
+      <kbd>R / F</kbd><span>up / down</span>
+      <kbd>Q / E</kbd><span>roll</span>
+      <kbd>Wheel</kbd><span>zoom in / out (Shift = faster)</span>
+      <kbd>+ / −</kbd><span>flying speed</span>
+      <kbd>Shift / Ctrl</kbd><span>×10 faster / ×10 slower</span>
+      <kbd>Click</kbd><span>select &amp; show info</span>
+      <kbd>Double-click</kbd><span>fly to it</span>
+      <kbd>/</kbd><span>search &amp; fly to anything</span>
+      <kbd>0 – 9</kbd><span>Sun, Mercury … Neptune, Pluto</span>
+      <kbd>M</kbd><span>the Moon</span>
+      <kbd>O</kbd><span>orbit the nearest body</span>
+      <kbd>L</kbd><span>orbits & labels on / off</span>
+      <kbd>T</kbd><span>pause / resume time</span>
+      <kbd>[ / ]</kbd><span>slower / faster time</span>
+      <kbd>Backspace</kbd><span>reset time to now</span>
+      <kbd>Tab</kbd><span>show / hide settings</span>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
