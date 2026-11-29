@@ -530,6 +530,7 @@ def build_image_placements() -> int:
             "up": [round(float(v), 6) for v in up], "w": round(w, 5), "h": round(h, 5),
             "dist": round(dist, 2), "distSrc": src, "fovArcmin": [round(fov[0], 3), round(fov[1], 3)],
             "px": [im["width"], im["height"]],
+            "hires": f"images/dso4k/{im['id']}.jpg" if (ROOT / "public" / "images" / "dso4k" / f"{im['id']}.jpg").exists() else None,
         })
     # one photo per object: keep the widest view, drop images centred inside an already-kept one
     out.sort(key=lambda o: -(o["w"] * o["h"]))

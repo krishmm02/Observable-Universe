@@ -1,0 +1,146 @@
+[
+ {
+  "dso": "NGC0598",
+  "id": "eso1424a",
+  "title": "VST snaps a very detailed view of the Triangulum Galaxy",
+  "names": "M 33 ,  Messier 33 ,  Triangulum Galaxy",
+  "credit": "ESO",
+  "ra": "1 33 52.12",
+  "dec": "30° 40' 26.17\"",
+  "fov": "68.01 x 57.04 arcminutes",
+  "orientation": "North is 90.0° left of vertical",
+  "file": "images/galaxies/eso1424a.jpg",
+  "px": [
+   4000,
+   3355
+  ]
+ },
+ {
+  "dso": "NGC5236",
+  "id": "eso0825a",
+  "title": "Spiral galaxy Messier 83*",
+  "names": "Messier 83",
+  "credit": "ESO",
+  "ra": "13 37 0.91",
+  "dec": "-29° 51' 56.57\"",
+  "fov": "17.59 x 17.59 arcminutes",
+  "orientation": "North is 0.0° left of vertical",
+  "file": "images/galaxies/eso0825a.jpg",
+  "px": [
+   4000,
+   4000
+  ]
+ },
+ {
+  "dso": "NGC0253",
+  "id": "eso0902a",
+  "title": "The starburst galaxy NGC 253",
+  "names": "NGC 253",
+  "credit": "ESO",
+  "ra": "0 47 33.65",
+  "dec": "-25° 17' 5.94\"",
+  "fov": "32.87 x 29.79 arcminutes",
+  "orientation": "North is 1.6° right of vertical",
+  "file": "images/galaxies/eso0902a.jpg",
+  "px": [
+   4000,
+   3626
+  ]
+ },
+ {
+  "dso": "NGC0300",
+  "id": "eso0221a",
+  "title": "Spiral galaxy NGC 300",
+  "names": "NGC 300",
+  "credit": "ESO",
+  "ra": "0 54 53.56",
+  "dec": "-37° 41' 4.10\"",
+  "fov": "34.24 x 31.86 arcminutes",
+  "orientation": "North is 0.0° right of vertical",
+  "file": "images/galaxies/eso0221a.jpg",
+  "px": [
+   4000,
+   3722
+  ]
+ },
+ {
+  "dso": "NGC0055",
+  "id": "eso0914a",
+  "title": "Irregular galaxy NGC 55",
+  "names": "NGC 55",
+  "credit": "ESO",
+  "ra": "0 14 53.18",
+  "dec": "-39° 11' 41.67\"",
+  "fov": "34.88 x 31.80 arcminutes",
+  "orientation": "North is 0.0° left of vertical",
+  "file": "images/galaxies/eso0914a.jpg",
+  "px": [
+   4000,
+   3647
+  ]
+ },
+ {
+  "dso": "NGC5128",
+  "id": "eso0109a",
+  "title": "The heavily obscured centre of Centaurus A",
+  "names": "Centaurus A",
+  "credit": "ESO",
+  "ra": "13 25 26.98",
+  "dec": "-43° 1' 6.21\"",
+  "fov": "1.29 x 1.29 arcminutes",
+  "orientation": "North is 0.1° right of vertical",
+  "file": "images/galaxies/eso0109a.jpg",
+  "px": [
+   677,
+   678
+  ]
+ },
+ {
+  "dso": "NGC4594",
+  "id": "eso0007a",
+  "title": "Fine shades of a Sombrero*",
+  "names": "M 104 ,  Messier 104 ,  NGC 4594 ,  Sombrero Galaxy",
+  "credit": "ESO",
+  "ra": "12 39 59.40",
+  "dec": "-11° 37' 23.21\"",
+  "fov": "6.78 x 6.78 arcminutes",
+  "orientation": "North is 0.1° right of vertical",
+  "file": "images/galaxies/eso0007a.jpg",
+  "px": [
+   4000,
+   4000
+  ]
+ },
+ {
+  "dso": "NGC5457",
+  "id": "heic0602a",
+  "title": "Largest ever galaxy portrait - stunning HD image of Pinwheel Galaxy",
+  "names": "Messier 101 ,  Pinwheel Galaxy",
+  "credit": "ESA/Hubble & NASA",
+  "ra": "14 3 34.71",
+  "dec": "54° 18' 3.65\"",
+  "fov": "13.20 x 10.32 arcminutes",
+  "orientation": "North is 3.5° right of vertical",
+  "file": "images/galaxies/heic0602a.jpg",
+  "px": [
+   4000,
+   3127
+  ]
+ },
+ {
+  "dso": "NGC3031",
+  "id": "heic0710a",
+  "title": "Hubble photographs grand design spiral galaxy M81",
+  "names": "Messier 81",
+  "credit": "ESA/Hubble & NASA",
+  "ra": "9 55 33.86",
+  "dec": "69° 4' 20.12\"",
+  "fov": "18.85 x 12.67 arcminutes",
+  "orientation": "North is 114.0° left of vertical",
+  "file": "images/galaxies/heic0710a.jpg",
+  "px": [
+   4000,
+   2688
+  ]
+ }
+]

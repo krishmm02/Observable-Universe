@@ -76,41 +76,65 @@ void main() {
   gl_FragColor = vec4(vColor * val, 1.0);
 }`;
 
+const SLICES = 37;            // odd: the middle slice carries the photo's stars
 const CARD_VERT = /* glsl */ `
+attribute float aSlice;
+uniform float uDepth;          // total depth of the volume (pc)
 varying vec2 vUv;
 varying vec3 vN;
 varying vec3 vPos;
+varying float vZ;
 void main() {
   vUv = uv;
+  vZ = aSlice / ${SLICES - 1}.0 - 0.5;                 // -0.5 .. 0.5
   vN = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0));
-  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vec3 p = position + vec3(0.0, 0.0, vZ * uDepth);      // model z is in pc (normal is unit length)
+  vec4 wp = modelMatrix * vec4(p, 1.0);
   vPos = wp.xyz;
-  vec4 p = projectionMatrix * viewMatrix * wp;
-  p.z = 0.0;
-  gl_Position = p;
+  vec4 c = projectionMatrix * viewMatrix * wp;
+  c.z = 0.0;
+  gl_Position = c;
 }`;
 const CARD_FRAG = /* glsl */ `
 uniform sampler2D tMap;
 uniform float uScale;
 uniform float uBlack;
 uniform float uExposure;
-uniform float uLayer;
+uniform float uSeed;
+uniform float uSpread;         // how much faint material spreads in depth (0 = flat)
+uniform float uMeanLum;
 varying vec2 vUv;
 varying vec3 vN;
 varying vec3 vPos;
+varying float vZ;
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n2(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm2(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * n2(p); p *= 2.07; a *= 0.5; } return s; }
+float lumOf(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 void main() {
-  vec3 c = texture2D(tMap, vUv).rgb;
-  c = max(c - uBlack, 0.0);
-  // soft vignette hides the rectangular edge of the photograph
+  vec3 c = max(texture2D(tMap, vUv).rgb - uBlack, 0.0);
+  // split the photo: soft glow (gets real depth) + fine detail (filaments, fronts, stars: stays crisp)
+  vec3 base = min(max(textureLod(tMap, vUv, 4.0).rgb - uBlack, 0.0), c);
+  vec3 detail = c - base;
+  float smoothL = lumOf(max(textureLod(tMap, vUv, 5.5).rgb - uBlack, 0.0)) / max(uMeanLum * 3.0, 1e-4);
+  float spread = uSpread * (1.0 - 0.75 * clamp(smoothL, 0.0, 1.0));
+  float d = clamp((fbm2(vUv * 3.0 + uSeed) - 0.5) * 2.0 * spread, -0.4, 0.4);
+  const float SB = 0.15;
+  float wb = exp(-(vZ - d) * (vZ - d) / (2.0 * SB * SB)) / (SB * 2.5066 * ${SLICES - 1}.0);
+  // sharp detail lives on exactly ONE slice (no ghost copies); its depth follows the local gas depth
+  float step1 = 1.0 / ${SLICES - 1}.0;
+  float dd = floor(d * 0.5 / step1 + 0.5) * step1;
+  float wd = abs(vZ - dd) < 0.5 * step1 ? 1.0 : 0.0;
+  vec3 gas = base * wb + detail * wd;
+  vec3 stars = vec3(0.0);
   vec2 e = min(vUv, 1.0 - vUv);
-  float edge = smoothstep(0.0, 0.2, e.x) * smoothstep(0.0, 0.2, e.y);
-  // seen edge-on a flat photo would look wrong: fade with viewing angle
+  float edge = smoothstep(0.0, 0.18, e.x) * smoothstep(0.0, 0.18, e.y);
   float facing = abs(dot(normalize(vPos), vN));
-  float f = smoothstep(0.15, 0.55, facing);
-  // depth layers: back/front layers carry only the brighter structure (gives parallax depth)
-  float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  float w = uLayer == 0.0 ? 0.5 : 0.25 * smoothstep(0.02, 0.25, lum) / max(smoothstep(0.02, 0.25, 0.5), 1e-3);
-  gl_FragColor = vec4(c * uScale * uExposure * edge * f * w, 1.0);
+  float f = smoothstep(0.05, 0.3, facing);
+  gl_FragColor = vec4((gas + stars) * uScale * uExposure * edge * f, 1.0);
 }`;
 
 const TYPE_COLOR = {
@@ -201,73 +225,100 @@ export class DeepSky {
 
   _buildCards(photos) {
     const plane = new THREE.PlaneGeometry(1, 1);
+    const geo = new THREE.InstancedBufferGeometry();
+    geo.index = plane.index;
+    geo.attributes.position = plane.attributes.position;
+    geo.attributes.uv = plane.attributes.uv;
+    geo.setAttribute('aSlice', new THREE.InstancedBufferAttribute(new Float32Array([...Array(SLICES).keys()]), 1));
+    geo.instanceCount = SLICES;
     for (const p of photos) {
       const right = new THREE.Vector3(...p.right), up = new THREE.Vector3(...p.up);
       const normal = new THREE.Vector3().crossVectors(right, up).normalize();
       const center = new THREE.Vector3(...p.pos);
-      // facing check: make the card's front face point back toward the Sun/Earth
-      if (normal.dot(center) > 0) normal.negate();
-      const card = { photo: p, center, right, up, normal, layers: [], loaded: false, loading: false, lastSeen: 0, texture: null };
-      const uniforms = { tMap: { value: null }, uScale: { value: 1 }, uBlack: { value: 0 }, uExposure: this.ctx.nebulaExposure };
-      [-0.12, 0, 0.12].forEach((off, k) => {
-        const mat = new THREE.ShaderMaterial({
-          uniforms: { ...uniforms, uLayer: { value: k === 1 ? 0 : 1 } },
-          vertexShader: CARD_VERT, fragmentShader: CARD_FRAG,
-          blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide,
-        });
-        const m = new THREE.Mesh(plane, mat);
-        const basis = new THREE.Matrix4().makeBasis(right.clone().multiplyScalar(p.w), up.clone().multiplyScalar(p.h), normal);
-        m.userData.basis = basis;
-        m.userData.offset = normal.clone().multiplyScalar(off * Math.max(p.w, p.h));
-        m.matrixAutoUpdate = false;
-        m.frustumCulled = false;
-        m.visible = false;
-        m.renderOrder = -1;
-        card.layers.push(m);
-        this.group.add(m);
-      });
-      card.uniforms = card.layers.map((l) => l.material.uniforms);
-      this.cards.push(card);
+      if (normal.dot(center) > 0) normal.negate();   // front face toward the Sun / Earth
+      const size = Math.max(p.w, p.h);
+      const uniforms = {
+        tMap: { value: null }, uScale: { value: 1 }, uBlack: { value: 0 }, uExposure: this.ctx.nebulaExposure,
+        uDepth: { value: size * (p.kind === 'galaxy' ? 0.1 : 0.4) },
+        uSpread: { value: p.kind === 'galaxy' ? 0.15 : 1.0 },
+        uSeed: { value: (p.id.charCodeAt(4) * 13 + p.id.charCodeAt(6)) % 97 },
+        uMeanLum: { value: 0.1 },
+      };
+      const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+        uniforms, vertexShader: CARD_VERT, fragmentShader: CARD_FRAG,
+        blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide,
+      }));
+      mesh.matrixAutoUpdate = false;
+      mesh.frustumCulled = false;
+      mesh.visible = false;
+      mesh.renderOrder = -1;
+      mesh.userData.basis = new THREE.Matrix4().makeBasis(right.clone().multiplyScalar(p.w), up.clone().multiplyScalar(p.h), normal);
+      this.group.add(mesh);
+      this.cards.push({ photo: p, center, right, up, normal, mesh, uniforms, loaded: false, loading: false, lastSeen: 0,
+        texture: null, hires: false, hiresLoading: false });
     }
   }
 
-  async _loadCard(card) {
-    card.loading = true;
-    const tex = await new THREE.TextureLoader().loadAsync('/' + card.photo.file);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
-    // calibrate: subtract the sky background, scale so the mean equals a typical nebular surface brightness
+  _calibrate(card, tex) {
+    // subtract the sky background, scale so the mean equals a typical nebular surface brightness
     const cv = document.createElement('canvas');
     cv.width = 96; cv.height = 96;
     const c2 = cv.getContext('2d', { willReadFrequently: true });
     c2.drawImage(tex.image, 0, 0, 96, 96);
     const px = c2.getImageData(0, 0, 96, 96).data;
+    const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
     const lums = [];
-    for (let i = 0; i < px.length; i += 4) {
-      const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
-      lums.push(0.2126 * lin(px[i]) + 0.7152 * lin(px[i + 1]) + 0.0722 * lin(px[i + 2]));
-    }
+    for (let i = 0; i < px.length; i += 4) lums.push(0.2126 * lin(px[i]) + 0.7152 * lin(px[i + 1]) + 0.0722 * lin(px[i + 2]));
     lums.sort((a, b) => a - b);
     const black = lums[Math.floor(lums.length * 0.1)];
     let mean = 0;
     for (const l of lums) mean += Math.max(l - black, 0);
     mean /= lums.length;
-    for (const u of card.uniforms) {
-      u.tMap.value = tex;
-      u.uBlack.value = black;
-      u.uScale.value = NEBULA_SB / Math.max(mean, 1e-3);
-    }
+    card.uniforms.uBlack.value = black;
+    card.uniforms.uMeanLum.value = mean;
+    card.uniforms.uScale.value = NEBULA_SB / Math.max(mean, 1e-3);
+  }
+
+  async _loadTex(url) {
+    const tex = await new THREE.TextureLoader().loadAsync(url);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.generateMipmaps = true;
+    return tex;
+  }
+
+  async _loadCard(card) {
+    card.loading = true;
+    const tex = await this._loadTex('/' + card.photo.file);
+    this._calibrate(card, tex);
+    card.uniforms.tMap.value = tex;
     card.texture = tex;
     card.loaded = true;
     card.loading = false;
+  }
+
+  /** Swap in the 4096-px photograph while a nebula fills the view. */
+  async _upgradeCard(card) {
+    card.hiresLoading = true;
+    try {
+      const tex = await this._loadTex('/' + card.photo.hires);
+      if (!card.loaded) { tex.dispose(); return; }
+      card.texture?.dispose();
+      card.texture = tex;
+      card.uniforms.tMap.value = tex;
+      card.hires = true;
+    } catch { /* keep the 2k version */ }
+    card.hiresLoading = false;
   }
 
   _unloadCard(card) {
     card.texture?.dispose();
     card.texture = null;
     card.loaded = false;
-    for (const u of card.uniforms) u.tMap.value = null;
-    for (const l of card.layers) l.visible = false;
+    card.hires = false;
+    card.uniforms.tMap.value = null;
+    card.mesh.visible = false;
   }
 
   update(ctx) {
@@ -280,24 +331,32 @@ export class DeepSky {
     const cam = new THREE.Vector3(...ctx.camPc);
     const now = performance.now();
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.engine.camera.quaternion);
-    let loaded = 0;
+    let loaded = 0, hires = 0;
     for (const card of this.cards) {
       const rel = card.center.clone().sub(cam);
       const dist = rel.length();
-      const sizePx = (Math.max(card.photo.w, card.photo.h) / dist) * proj;
+      const size = Math.max(card.photo.w, card.photo.h);
+      const sizePx = (size / dist) * proj;
       card.sizePx = sizePx;
-      const inView = rel.dot(fwd) > -Math.max(card.photo.w, card.photo.h);
+      const inView = rel.dot(fwd) > -size;
       const want = sizePx > 18 && inView;
       if (want) card.lastSeen = now;
       if (want && !card.loaded && !card.loading) this._loadCard(card);
       if (card.loaded) loaded++;
+      // high resolution only for what fills the screen; drop back when it no longer does
+      if (card.loaded && card.photo.hires && inView && sizePx > 1200 && !card.hires && !card.hiresLoading) this._upgradeCard(card);
+      if (card.hires && (sizePx < 700 || !inView)) { this._unloadCard(card); }
+      if (card.hires) hires++;
       const show = card.loaded && sizePx > 6;
-      for (const l of card.layers) {
-        l.visible = show;
-        if (!show) continue;
-        l.matrix.copy(l.userData.basis);
-        l.matrix.setPosition(rel.x + l.userData.offset.x, rel.y + l.userData.offset.y, rel.z + l.userData.offset.z);
+      card.mesh.visible = show;
+      if (show) {
+        card.mesh.matrix.copy(card.mesh.userData.basis);
+        card.mesh.matrix.setPosition(rel.x, rel.y, rel.z);
       }
+    }
+    // at most 3 photos at 4096 px
+    if (hires > 3) {
+      this.cards.filter((c) => c.hires).sort((a, b) => a.sizePx - b.sizePx).slice(0, hires - 3).forEach((c) => this._unloadCard(c));
     }
     // texture budget: drop the least recently seen photos
     if (loaded > this.maxTextures) {
