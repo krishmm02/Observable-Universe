@@ -311,12 +311,12 @@
     "density": 0.8
    },
    "textures": {
-    "map": "textures/uranus.jpg"
+    "map": "textures/uranus.jpg",
+    "ring": "textures/uranus_ring.png"
    },
    "ring": {
-    "inner": 41837,
-    "outer": 51149,
-    "opacity": 0.15
+    "inner": 37850,
+    "outer": 51200
    }
   },
   {
@@ -357,12 +357,12 @@
     "density": 0.8
    },
    "textures": {
-    "map": "textures/neptune.jpg"
+    "map": "textures/neptune.jpg",
+    "ring": "textures/neptune_ring.png"
    },
    "ring": {
-    "inner": 41900,
-    "outer": 62930,
-    "opacity": 0.06
+    "inner": 41000,
+    "outer": 63000
    }
   },
   {

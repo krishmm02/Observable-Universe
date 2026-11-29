@@ -75,8 +75,8 @@ TEXTURES = {
     "mars": {"map": "textures/mars.jpg"},
     "jupiter": {"map": "textures/jupiter.jpg"},
     "saturn": {"map": "textures/saturn.jpg", "ring": "textures/saturn_ring.png"},
-    "uranus": {"map": "textures/uranus.jpg"},
-    "neptune": {"map": "textures/neptune.jpg"},
+    "uranus": {"map": "textures/uranus.jpg", "ring": "textures/uranus_ring.png"},
+    "neptune": {"map": "textures/neptune.jpg", "ring": "textures/neptune_ring.png"},
 }
 
 MOON_MAPS = {"io", "europa", "ganymede", "callisto", "phobos", "deimos", "triton", "charon", "dione",
@@ -98,8 +98,8 @@ SHAPES = {
 
 RINGS = {  # km from planet centre
     "saturn": dict(inner=74500, outer=140220),
-    "uranus": dict(inner=41837, outer=51149, opacity=0.15),
-    "neptune": dict(inner=41900, outer=62930, opacity=0.06),
+    "uranus": dict(inner=37850, outer=51200),   # zeta .. epsilon (make_ring_textures.py)
+    "neptune": dict(inner=41000, outer=63000),  # Galle .. Adams
     "jupiter": dict(inner=92000, outer=226000, opacity=0.03),
 }
 

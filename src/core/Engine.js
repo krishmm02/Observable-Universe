@@ -59,7 +59,7 @@ export class Engine {
 
     this.exposure = new AutoExposure(r);
 
-    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: true });
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: true, samples: 4 });   // 4x MSAA: smooth planet limbs, rings, orbit lines
     this.composer = new EffectComposer(r, rt);
     this.composer.addPass(new UniverseRenderPass(this));
     // Point-source glare is modelled per star (StarField); bloom only softens extended bright
