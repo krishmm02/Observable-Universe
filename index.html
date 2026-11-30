@@ -39,6 +39,8 @@
     </div>
   </div>
 
+  <div id="toast" class="panel hidden" role="status" aria-live="polite"></div>
+
   <div id="hud" class="panel hidden">
     <div class="hud-head">
       <div class="big" id="hud-focus">—</div>
@@ -65,10 +67,10 @@
     <div class="panel-title">Display</div>
     <label>Quality
       <select id="set-quality">
-        <option value="dynamic">Dynamic: full resolution when still, lighter while moving (default)</option>
+        <option value="auto">Auto: full quality, lowers only if it lags (default)</option>
         <option value="ultra">Ultra (sharpest + anti-aliasing, strong GPU)</option>
-        <option value="high">High (always full resolution)</option>
-        <option value="balanced">Balanced (full resolution, eases off when slow)</option>
+        <option value="high">High (always full quality)</option>
+        <option value="dynamic">Dynamic (lighter while moving)</option>
         <option value="low">Low (fastest)</option>
       </select></label>
     <label><input type="checkbox" id="set-autoexp" checked /> Automatic exposure (eye adaptation)</label>

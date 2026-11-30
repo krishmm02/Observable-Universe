@@ -130,48 +130,106 @@ export class Engine {
   }
 
   /**
-   * Quality preset. 'auto' watches the frame rate and lowers (or raises) the render resolution to
-   * keep motion smooth; the others are fixed.
+   * Quality preset.
+   *  auto    — full quality; steps down only if the frame rate stays low (see _autoQuality)
+   *  dynamic — full resolution when still, lighter while moving
+   *  ultra / high / low — fixed
    */
   setQuality(q, apply) {
     this.quality = q;
+    this._applyP = apply;
     const dpr = window.devicePixelRatio || 1;
-    const native = Math.min(dpr, 2);
+    const native = Math.min(dpr, 2), css1 = Math.min(dpr, 1);
     const P = {
-      dynamic:  { scale: native,           msaa: 0, slices: 37, bloom: true },   // default: full when still, lighter while moving
-      ultra:    { scale: native,           msaa: 4, slices: 37, bloom: true },   // + 4x anti-aliasing
-      high:     { scale: native,           msaa: 0, slices: 37, bloom: true },   // always full sharpness
-      balanced: { scale: native,           msaa: 0, slices: 21, bloom: true },   // adapts, never below 1x
-      low:      { scale: Math.min(dpr, 1), msaa: 0, slices: 11, bloom: false },
+      auto:    { scale: native, msaa: 0, slices: 37, bloom: true },
+      dynamic: { scale: native, msaa: 0, slices: 37, bloom: true },
+      ultra:   { scale: native, msaa: 4, slices: 37, bloom: true },
+      high:    { scale: native, msaa: 0, slices: 37, bloom: true },
+      low:     { scale: css1,   msaa: 0, slices: 11, bloom: false },
     }[q] ?? { scale: native, msaa: 0, slices: 37, bloom: true };
-    this.setRenderScale(P.scale);
-    this.setMSAA(P.msaa);
-    this.bloom.enabled = P.bloom;
-    apply?.(P);
-    // 'balanced' may lower the resolution when slow, but never below one device pixel per CSS pixel
-    this._adapt = { t: 0, acc: 0, n: 0, good: 0, cooldown: 0, min: Math.min(dpr, 1), max: native,
+    this._applyPreset(P);
+    // auto: a ladder of progressively lighter settings (duplicates removed)
+    const ladder = [
+      { scale: native, slices: 37, bloom: true },
+      { scale: Math.max(css1, native * 0.85), slices: 37, bloom: true },
+      { scale: css1, slices: 21, bloom: true },
+      { scale: css1 * 0.85, slices: 21, bloom: true },
+      { scale: css1 * 0.7, slices: 11, bloom: false },
+    ].filter((L, i, arr) => i === 0 || Math.abs(L.scale - arr[i - 1].scale) > 0.02 || L.slices !== arr[i - 1].slices || L.bloom !== arr[i - 1].bloom);
+    this._auto = { ladder, level: 0, heavy: new Set(), win: [], winT: 0, smoothT: 0, quiet: 5, lastChange: -1e9, clock: 0 };
+    this._adapt = { min: css1, max: native,
       // dynamic: resolution used while moving (adapted to the GPU), and how long we've been moving / still
-      moveScale: Math.max(Math.min(dpr, 1) * 0.8, native * 0.8), moveMin: Math.min(dpr, 1) * 0.8, moving: 0, still: 0 };
+      moveScale: Math.max(css1 * 0.8, native * 0.8), moveMin: css1 * 0.8, moving: 0, still: 0, t: 0, acc: 0, n: 0 };
   }
 
-  /** Auto quality: every 1.5 s compare the average frame rate with the target and nudge the resolution. */
+  _applyPreset(P) {
+    this.setRenderScale(P.scale);
+    this.setMSAA(P.msaa ?? 0);
+    this.bloom.enabled = P.bloom;
+    this._applyP?.(P);
+  }
+
   _adaptQuality(dt) {
-    const a = this._adapt;
-    if (this.quality === 'dynamic' && a && !document.hidden && dt < 0.25) return this._dynamicRes(dt, a);
-    if (this.quality !== 'balanced' || !a || document.hidden || dt > 0.25) return;
-    a.acc += dt; a.n++; a.t += dt; a.cooldown = Math.max(0, a.cooldown - dt);
-    if (a.t < 1.5) return;
-    const fps = a.n / a.acc;
-    a.t = 0; a.acc = 0; a.n = 0;
-    if (fps < 42 && this.renderScale > a.min + 1e-3) {
-      this.setRenderScale(Math.max(a.min, this.renderScale * (fps < 28 ? 0.75 : 0.87)));
-      a.good = 0; a.cooldown = 12;        // don't try to go back up for a while
-    } else if (fps > 57) {
-      if (++a.good >= 3 && a.cooldown <= 0 && this.renderScale < a.max - 1e-3) {
-        this.setRenderScale(Math.min(a.max, this.renderScale * 1.1));
-        a.good = 0;
+    if (document.hidden) return;
+    if (this.quality === 'dynamic' && this._adapt && dt < 0.25) return this._dynamicRes(dt, this._adapt);
+    if (this.quality === 'auto' && this._auto) this._autoQuality(dt);
+  }
+
+  /**
+   * Auto quality: stay at full quality unless the site is genuinely lagging.
+   *  - frame times are collected over a rolling 3 s window; the first seconds after start or after a
+   *    change are ignored, and so are pauses (hidden tab, dt > 0.5 s);
+   *  - lagging = typical (median) frame slower than 1/40 s: one slow frame (a photo arriving) can't trigger it;
+   *  - one step lighter at a time, at most every 8 s; a level that lagged is never used again this visit;
+   *  - each step is verified: if the frame rate didn't improve, the GPU wasn't the bottleneck (e.g. a
+   *    browser's battery-saver 30 fps cap), so the step is undone and lowering stops;
+   *  - after 30 s of smooth running it tries one step heavier (if that level hasn't lagged before).
+   */
+  _autoQuality(dt) {
+    const a = this._auto;
+    a.clock += dt;
+    if (dt > 0.5) { a.win.length = 0; a.winT = 0; return; }
+    if (a.quiet > 0) { a.quiet -= dt; return; }
+    a.win.push(dt); a.winT += dt;
+    while (a.winT > 3 && a.win.length > 1) a.winT -= a.win.shift();
+    if (a.winT < 2.5) return;
+    const sorted = a.win.slice().sort((x, y) => x - y);
+    const median = sorted[sorted.length >> 1];
+    const meanFps = a.win.length / a.winT;
+    const fps = 1 / median;                         // typical frame rate (robust to single spikes)
+    const lagging = median > 1 / 40 && meanFps < 42;
+    const smooth = median < 1 / 57;
+    a.smoothT = smooth ? a.smoothT + dt : 0;
+    // verify the last step down: if the frame rate didn't improve, the graphics card wasn't the
+    // limit (browser battery-saver 30 fps cap, busy CPU, ...) -> undo it and stop lowering
+    if (a.trial) {
+      const t = a.trial; a.trial = null;
+      if (fps < t.fps * 1.12) {
+        a.heavy.delete(t.from);
+        this._setAutoLevel(t.from);
+        a.capFps = t.fps;                            // frame rate we can't improve on by lowering quality
+        return;
       }
-    } else a.good = 0;
+      if (!a.noticed) { a.noticed = true; this.onQualityNotice?.('Lowered quality to keep things smooth', true); }
+    }
+    // when capped, only try again if the frame rate later drops well below that cap
+    const capped = a.capFps && fps > a.capFps * 0.75;
+    if (lagging && !capped && a.level < a.ladder.length - 1 && a.clock - a.lastChange > 8) {
+      a.heavy.add(a.level);
+      a.trial = { from: a.level, fps };
+      this._setAutoLevel(a.level + 1);
+    } else if (a.smoothT > 30 && a.level > 0 && !a.heavy.has(a.level - 1)) {
+      this._setAutoLevel(a.level - 1);
+    }
+  }
+
+  _setAutoLevel(i) {
+    const a = this._auto;
+    a.level = i;
+    a.lastChange = a.clock;
+    a.quiet = 3;                       // let the new setting settle before measuring again
+    a.win.length = 0; a.winT = 0; a.smoothT = 0;
+    this._applyPreset(a.ladder[i]);
   }
 
   /**

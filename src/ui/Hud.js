@@ -29,6 +29,18 @@ export class Hud {
     this._helpTimer = setTimeout(() => this.toggleHelp(false), 10000);
   }
 
+  toast(html, ms = 5000) {
+    const t = $('toast');
+    t.innerHTML = html;
+    t.classList.remove('hidden');
+    requestAnimationFrame(() => t.classList.add('show'));
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => {
+      t.classList.remove('show');
+      setTimeout(() => t.classList.add('hidden'), 400);
+    }, ms);
+  }
+
   setCollapsed(c) {
     $('hud').classList.toggle('collapsed', c);
     $('hud-toggle').setAttribute('aria-expanded', String(!c));
@@ -55,14 +67,16 @@ export class Hud {
     // quality preset (remembered between visits); Auto adapts the render resolution to the frame rate
     const qSel = $('set-quality');
     const applyQ = (q) => engine.setQuality(q, (P) => { nebulaSlices.value = P.slices; });
-    let q = 'dynamic';
-    try { q = localStorage.getItem('quality-v2') || 'dynamic'; } catch { /* storage blocked */ }
-    if (!['dynamic', 'ultra', 'high', 'balanced', 'low'].includes(q)) q = 'dynamic';
+    let q = 'auto';
+    try { q = localStorage.getItem('quality-v3') || 'auto'; } catch { /* storage blocked */ }
+    if (!['auto', 'dynamic', 'ultra', 'high', 'low'].includes(q)) q = 'auto';
     qSel.value = q;
     applyQ(q);
+    // small notice when Auto lowers the quality, with the way to change it
+    engine.onQualityNotice = (msg) => this.toast(`${msg} · <b>Tab</b> → Quality to change`);
     qSel.addEventListener('change', () => {
       applyQ(qSel.value);
-      try { localStorage.setItem('quality-v2', qSel.value); } catch { /* storage blocked */ }
+      try { localStorage.setItem('quality-v3', qSel.value); } catch { /* storage blocked */ }
     });
     $('set-autoexp').addEventListener('change', (e) => { exp.auto = e.target.checked; });
     $('set-ev').addEventListener('input', (e) => {
