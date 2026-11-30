@@ -100,7 +100,9 @@ void main() {
         float Tobs = T * g;
         float angle = atan(dot(p, e2), dot(p, e1));
         float omega = beta / rp;                                       // orbital angular speed (c/r_s units)
-        float turb = 0.55 + 0.9 * fbm(vec3(angle * 2.5 - uTime * omega * 6.0, rp * 1.4, uTime * 0.03));
+        // turbulence in co-rotating, seamless coordinates (an atan() angle jumps at ±pi and drew a seam)
+        float a2 = angle - uTime * omega * 2.4;
+        float turb = 0.55 + 0.9 * fbm(vec3(cos(a2) * 4.0, sin(a2) * 4.0, rp * 1.4 + uTime * 0.03));
         float edge = smoothstep(uRin, uRin * 1.12, rp) * (1.0 - smoothstep(uRout * 0.65, uRout, rp));
         col = bbColor(Tobs) * uDiskRadiance * pow(Tobs / 5772.0, 4.0) * turb * edge * uExposure;
         done = true;
